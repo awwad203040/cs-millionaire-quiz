@@ -1,0 +1,3669 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+      @bottom-center {
+        content: "صفحة " counter(page);
+        font-family: 'Cairo', sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+    }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body {
+      font-family: 'Cairo', Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      color: #0f172a;
+      font-size: 8.5pt;
+      line-height: 1.35;
+      direction: rtl;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid #d97706;
+      background: linear-gradient(135deg, #09132b 0%, #1e293b 100%);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .header-title { font-size: 13pt; font-weight: 900; color: #fbbf24; margin: 0; }
+    .header-sub { font-size: 8pt; color: #cbd5e1; margin: 2px 0 0 0; }
+    .header-stats { font-size: 8pt; font-weight: 700; color: #fef08a; text-align: left; }
+    
+    
+    .content-area {}
+    
+    
+    .unit-header {
+      background: #fef3c7;
+      border-right: 4px solid #d97706;
+      border-bottom: 1px solid #fde68a;
+      padding: 3px 8px;
+      font-size: 9pt;
+      font-weight: 800;
+      color: #92400e;
+      margin: 6px 0 4px 0;
+      border-radius: 4px;
+      break-after: avoid;
+    }
+    .q-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 4px 7px;
+      margin-bottom: 4px;
+      background: #fff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .q-head {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-bottom: 3px;
+    }
+    .q-num {
+      font-weight: 900;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 8pt;
+      flex-shrink: 0;
+    }
+    .q-title {
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 8.5pt;
+      flex: 1;
+    }
+    .q-pts {
+      font-size: 7.5pt;
+      color: #64748b;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .options-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 6px;
+    }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 7.8pt;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+    }
+    .opt-letter {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 2px;
+      font-weight: 800;
+      font-size: 7.5pt;
+      background: #e2e8f0;
+      color: #475569;
+      flex-shrink: 0;
+    }
+    .opt-correct {
+      background: #dcfce7 !important;
+      border-color: #16a34a !important;
+      color: #14532d !important;
+      font-weight: 800;
+    }
+    .opt-correct .opt-letter {
+      background: #16a34a !important;
+      color: #fff !important;
+    }
+    .check-mark {
+      color: #15803d;
+      font-weight: 900;
+      margin-right: auto;
+      font-size: 8pt;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <div>
+      <h1 class="header-title">تحدي العباقرة — بنك أسئلة الحاسب الآلي الشامل</h1>
+      <p class="header-sub">دليل المسابقة الصفية المعتمد | الأسئلة والخيارات والإجابة النموذجية</p>
+    </div>
+    <div class="header-stats">
+      <div>📚 إجمالي الأسئلة: 100 سؤال</div>
+      <div>🏷️ عدد الوحدات: 4 وحدات</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+    
+      <div class="unit-header">الوحدة الأولى: أساسيات علم أجهزة الحاسب (25 سؤالاً)</div>
+      
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#1</span>
+              <span class="q-title">أي من الحالات التالية تميز النظام الثنائي الذي تعمل به أجهزة الحاسب؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>وجود جهد منخفض وجهد مرتفع</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>وجود جهد متناوب فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>حالة الاتصال والانفصال عن الشبكة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>حالة القراءة والكتابة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#2</span>
+              <span class="q-title">ما هو أساس نظام العد الستة عشري (Hexadecimal)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>2</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>8</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>10</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">د</span>
+                    <span>16</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#3</span>
+              <span class="q-title">ماذا يمثل الحرف "A" في نظام العد الستة عشري؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>العدد 9</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>العدد 10</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>العدد 11</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>العدد 15</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#4</span>
+              <span class="q-title">ما هي أصغر خانة لتمثيل البيانات في أجهزة الحاسب؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>البايت (Byte)</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>البت (Bit)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الكيلوبايت (KB)</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>النيبل (Nibble)</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#5</span>
+              <span class="q-title">ماذا يعني اختصار ASCII؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>نظام ترميز وتبادل المعلومات الأمريكي النموذجي</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>نظام الألوان الأساسية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>بروتوكول نقل النصوص</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>لغة برمجة نصية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#6</span>
+              <span class="q-title">في نظام ألوان RGB، ما هو نطاق القيم الذي يمثل تدرج كل لون؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>من 1 إلى 100</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>من 0 إلى 9</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>من 0 إلى 255</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>من 0 إلى 1024</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#7</span>
+              <span class="q-title">أي بوابة منطقية تقوم بعكس المدخل (إذا كان 0 يصبح 1 والعكس)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>AND</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>OR</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>NOT</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>XOR</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#8</span>
+              <span class="q-title">متى يكون مخرج البوابة المنطقية AND يساوي 1؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>إذا كان أحد المدخلين 1</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>إذا كان كلا المدخلين 1</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>إذا كان كلا المدخلين 0</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>دائماً يكون 1</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#9</span>
+              <span class="q-title">ماذا تسمى الدارة الإلكترونية التي تستقبل قيمة أو أكثر وتنتج قيمة واحدة بناء على جدول الحقيقة؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الترانزستور</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>المكثف</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>البوابة المنطقية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>المقاومة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#10</span>
+              <span class="q-title">ما هي الوحدة المسؤولة عن تنفيذ التعليمات والتحكم والتنسيق بين الأنظمة في معمارية فون نيومان؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الذاكرة الرئيسة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>أجهزة الإدخال</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>وحدة المعالجة المركزية (CPU)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الناقل (Bus)</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#11</span>
+              <span class="q-title">ما هي الذاكرة التي تُفقد بياناتها بمجرد انقطاع التيار الكهربائي؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>ROM</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>RAM</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>HDD</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Flash</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#12</span>
+              <span class="q-title">أين يتم تخزين التعليمات التي يحتاجها جهاز الحاسب لبدء التشغيل (Firmware)؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>RAM</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>ROM</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>القرص الصلب</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>ذاكرة الفلاش</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#13</span>
+              <span class="q-title">ما هو الزمن الذي يستغرقه رأس القراءة والكتابة للوصول إلى المسار المناسب في القرص الصلب؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>وقت الانتظار</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>وقت البحث (Seek Time)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>وقت الوصول</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>معدل النقل</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#14</span>
+              <span class="q-title">ما هي التقنية التي تعمل على حفظ مجموعة من البرامج داخل الذاكرة في نفس الوقت للتنافس على المعالج؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>ربط العناوين</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>تعدد البرامج (Multiprogramming)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الذاكرة الافتراضية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الجدولة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#15</span>
+              <span class="q-title">ماذا تسمى عملية تحويل العناوين المنطقية للبرامج إلى عناوين ذاكرة حقيقية؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>إدارة الملفات</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>ربط العناوين (Address Binding)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الجدولة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>التخزين المؤقت</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#16</span>
+              <span class="q-title">أي من التالي يُعد جهاز إدخال وإخراج في نفس الوقت؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>لوحة المفاتيح</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>الشاشة</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>أجهزة التخزين الثانوية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الماسح الضوئي</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#17</span>
+              <span class="q-title">ما هو البروتوكول المسؤول عن تقسيم الرسائل إلى حزم وإعادة ترتيبها وتجميعها عند الوجهة؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>IP</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>TCP</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>UDP</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>HTTP</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#18</span>
+              <span class="q-title">ما هو نظام اسم المجال (DNS)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>نظام لتشفير البيانات</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>نظام يحول أسماء المضيفين إلى عناوين IP</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>نظام لتوجيه الحزم</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>بروتوكول نقل الملفات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#19</span>
+              <span class="q-title">ما هو البروتوكول الذي يضمن تبادل البيانات في الشبكة العنكبوتية العالمية (صفحات الويب)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>FTP</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>SMTP</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>HTTP</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>DNS</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#20</span>
+              <span class="q-title">ما هو الجهاز أو البرنامج الذي يحمي جهاز الحاسب من الاتصالات المشبوهة عبر الإنترنت؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>المكدس</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>جدار الحماية (Firewall)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الموجه</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الخادم</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#21</span>
+              <span class="q-title">في أي طبقة يعمل جدار الحماية من الجيل الثالث؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>طبقة الشبكة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>طبقة النقل</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>طبقة التطبيقات</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الطبقة الفيزيائية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#22</span>
+              <span class="q-title">ما هي ظاهرة التفاوت في مقدار المعلومات والمهارات بين من يملك إمكانية الوصول للتقنية ومن لا يملكها؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الأمية الرقمية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الفجوة الرقمية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>العزلة الاجتماعية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>التطور التقني</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#23</span>
+              <span class="q-title">أي من العوامل التالية يؤثر على زيادة الفجوة الرقمية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>المستوى الاقتصادي والتعليم</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>الموقع الجغرافي</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>اللغة والعمر</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">د</span>
+                    <span>جميع ما ذكر</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#24</span>
+              <span class="q-title">ما هي الوظيفة التي تأثرت إيجاباً بسبب التقنية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>عامل المتجر</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>موظف البنك</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>مصمم المواقع الإلكترونية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>عامل بدالة الهاتف</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#25</span>
+              <span class="q-title">من آثار إدخال التقنية إلى قطاع الأعمال: إلغاء بعض الوظائف، استحداث وظائف جديدة، و...؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>تقليل الرواتب</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الحاجة لتدريب وتأهيل الموظفين</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>إغلاق الشركات</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>منع العمل عن بعد</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+    
+      <div class="unit-header">الوحدة الثانية: العمل عبر الإنترنت (25 سؤالاً)</div>
+      
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#26</span>
+              <span class="q-title">أي من الخدمات التالية تتيح الاحتفاظ بنسخ احتياطية من ملفاتك عبر الإنترنت والوصول إليها من أي مكان؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>التخزين السحابي</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>جدار الحماية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>نظام التشغيل</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>البوابات المنطقية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#27</span>
+              <span class="q-title">ما هو التطبيق الذي يعد بمثابة دفتر ملاحظات رقمي يوفر مكاناً واحداً لجمع كل الملاحظات والمعلومات؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>Microsoft OneNote</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>Microsoft Excel</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Google Docs</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Cisco WebEx</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#28</span>
+              <span class="q-title">ماذا يعني مفهوم "التعاون المتزامن" في محررات المستندات عبر الإنترنت؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>العمل على الملف بالتناوب</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>العمل على نفس الملف في الوقت نفسه من قبل عدة أشخاص</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>حفظ الملف على الجهاز المحلي</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>إرسال الملف عبر البريد الإلكتروني</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#29</span>
+              <span class="q-title">أي من البرامج التالية يُستخدم للاجتماعات ومؤتمرات الفيديو ومشاركة الشاشة عبر الإنترنت؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>Microsoft Teams</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>Freeplane</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Visual Studio Code</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>OneDrive</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#30</span>
+              <span class="q-title">في برنامج Microsoft Teams، كيف يمكنك تغيير خلفية الكاميرا أثناء الاجتماع؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>من خلال إعدادات الصوت</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>بالضغط على المزيد من تأثيرات الخلفية (More Background Effects)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>بإغلاق الكاميرا</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>لا يمكن تغييرها</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#31</span>
+              <span class="q-title">ماذا يُطلق على الشخص الذي يبدأ الاجتماع الإلكتروني في برامج مثل مايكروسوفت تيمز؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الضيف</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>المشاهد</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>مضيف الاجتماع</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>المتحدث</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#32</span>
+              <span class="q-title">ما هي الميزة التي تتيح في برنامج Zoom تقسيم الاجتماع إلى مجموعات عمل صغيرة؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>Reactions</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>Breakout Rooms</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Screen Share</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Chat</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#33</span>
+              <span class="q-title">كيف يمكن لمقدم العرض بث عرض تقديمي في PowerPoint عبر الإنترنت؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>من تبويب Slide Show > Present Online</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>من تبويب Design</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>من خلال حفظ الملف كـ PDF</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>بإرسال الملف عبر البريد</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#34</span>
+              <span class="q-title">في برنامج OneNote، كيف يتم تنظيم دفتر الملاحظات؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>صفحات فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>أقسام فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>دفاتر ملاحظات تحتوي على أقسام تحتوي على صفحات</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>ملفات ومجلدات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#35</span>
+              <span class="q-title">أي أداة من التالية تُستخدم لإنشاء الخرائط الذهنية؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>Freeplane</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>OneDrive</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>PowerPoint</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Zoom</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#36</span>
+              <span class="q-title">في الخريطة الذهنية، ماذا نسمي الموضوع المركزي الذي تدور حوله الخريطة؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>العقدة الطرفية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>العقدة المركزية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>العقدة الشقيقة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الفرع الجذري</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#37</span>
+              <span class="q-title">ما هي "العقدة الشقيقة" في الخريطة الذهنية؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>العقدة التي تقع في الأعلى فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>عقدة بنفس المستوى الهرمي للعقدة المحددة وتابعة لنفس العقدة الأصلية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>العقدة الجذرية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>أي عقدة في الخريطة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#38</span>
+              <span class="q-title">عند مشاركة مستند في OneDrive، كيف يمكنك السماح لشخص معين فقط بالدخول وتحرير الملف؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>باختيار "Anyone with the link can edit"</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>بإلغاء تحديد خيار "السماح بالتحرير" وتحديد أشخاص معينين</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>بإرسال الملف كمرفق</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>بحفظ الملف على سطح المكتب</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#39</span>
+              <span class="q-title">أي من التطبيقات التالية يعادل برنامج Microsoft Word في بيئة جوجل (G Suite)؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>Google Sheets</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>Google Slides</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>Google Docs</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Google Drive</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#40</span>
+              <span class="q-title">ماذا تتيح ميزة "Real-time Collaboration" في التخزين السحابي؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>تحرير الملف في أوقات مختلفة</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>التعديل على الملف من قبل عدة أشخاص في نفس الوقت</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>ضغط الملفات</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>تشفير الملفات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#41</span>
+              <span class="q-title">في برنامج WebEx، ما هو الزر الذي يسمح لك ببدء اجتماع جديد؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>Join a Meeting</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>Host a Meeting / Start a meeting</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Sign In</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Download</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#42</span>
+              <span class="q-title">في برنامج Zoom، كيف يمكن دعوة أشخاص للاجتماع؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>من خلال نسخ رابط الدعوة (Copy Link) أو مشاركة معرف الاجتماع</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>بإرسال اسمك</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>لا يمكن دعوتهم بعد البدء</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>من خلال إعدادات الصوت</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#43</span>
+              <span class="q-title">ما هي الأداة التي يستخدمها مقدم العرض لبث عرض تقديمي في Teams؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>Share Content (مشاركة المحتوى)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>Chat</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Participants</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Leave</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#44</span>
+              <span class="q-title">في OneNote، ما هو الأمر الذي يستخدم لتغيير اسم قسم (Section)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>Add Section</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>Rename Section</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Delete Section</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Copy Link</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#45</span>
+              <span class="q-title">عند بث عرض تقديمي عبر الإنترنت باستخدام PowerPoint، ماذا يحدث للانتقالات (Transitions)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>تعمل بشكل طبيعي</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>تُعرض كـ "انتقالات تلاش" في المتصفح</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>تتوقف عن العمل</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>تتضاعف سرعتها</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#46</span>
+              <span class="q-title">أي من التطبيقات التالية يعد تطبيقاً عبر الإنترنت (Web App) لإنشاء العروض التقديمية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>Google Slides</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>Google Sheets</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Google Docs</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Google Drive</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#47</span>
+              <span class="q-title">في Freeplane، كيف يمكن إنشاء عقدة فرعية جديدة تحت العقدة المحددة؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>بالضغط على Insert</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>بالضغط على Delete</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>بالضغط على Ctrl+C</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>بالضغط على المسافة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#48</span>
+              <span class="q-title">ما هو الخطر المحتمل عند استخدام التخزين السحابي ووضع ملفات شخصية حساسة فيه؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>زيادة سرعة الإنترنت</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>فحص الملفات تلقائياً من قبل مزود الخدمة أو اختراقها</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>انخفاض مساحة التخزين</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>فقدان الملفات فوراً</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#49</span>
+              <span class="q-title">في برنامج OneNote، ما هو العنصر الذي يمكن سحبه وإفلاته لأعلى وأسفل لتغيير الترتيب داخل القسم؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>القسم</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الصفحة</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>دفتر الملاحظات</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>النافذة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#50</span>
+              <span class="q-title">ما الذي يعنيه بروتوكول HTTPS في شريط عنوان المتصفح؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>أن الموقع سريع</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>أن الموقع يوفر اتصالاً آمناً ومشفراً</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>أن الموقع مجاني</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>أن الموقع حكومي</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+    
+      <div class="unit-header">الوحدة الثالثة: التقنية والحياة (25 سؤالاً)</div>
+      
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#51</span>
+              <span class="q-title">ما هو النظام الذي يقوم بإدارة أو توجيه أو تنظيم سلوك الأجهزة الأخرى لتحقيق النتيجة المطلوبة؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>نظام المراقبة</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>نظام التحكم</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>نظام التشغيل</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>نظام الشبكات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#52</span>
+              <span class="q-title">ما هو الفرق الرئيسي بين نظام التحكم المفتوح والمغلق؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>المفتوح يستخدم مستشعرات والمغلق لا يستخدمها</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>المغلق يراقب المخرجات ويقدم التغذية الراجعة، بينما المفتوح لا يفعل ذلك</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>المفتوح أسرع من المغلق</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>لا يوجد فرق بينهما</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#53</span>
+              <span class="q-title">أي من الأمثلة التالية يمثل نظام تحكم مفتوح؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>مكيف الهواء الذي يفحص درجة الحرارة باستمرار</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الغسالة التي تعمل لبرنامج محدد لمدة 3 ساعات دون التحقق من نظافة الملابس</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>نظام الإضاءة الذي يعمل عند الحركة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>إنذار الحريق</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#54</span>
+              <span class="q-title">ما هو الجهاز الذي يقيس التغير في العوامل البيئية المحيطة كالضوء والحرارة والضغط؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>المعالج</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>المستشعر (Sensor)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الناقل</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>المكثف</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#55</span>
+              <span class="q-title">أي مستشعر يتم استخدامه في أنظمة الإنذار ضد الحريق للكشف عن الدخان؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>مستشعر الضغط</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>مستشعر الحركة</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>مستشعر الدخان</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>مستشعر الإضاءة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#56</span>
+              <span class="q-title">مستشعرات التقارب (Proximity sensors) تستخدم في السيارات من أجل:</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>قياس سرعة الرياح</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الوقوف التلقائي وتجنب الاصطدام</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>قياس درجة حرارة المحرك</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>تشغيل المساحات تلقائياً</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#57</span>
+              <span class="q-title">كيف تعمل مستشعرات اللمس (Touch sensors)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>عن طريق الاتصال المباشر الذي يغلق الدارة الكهربائية</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>عن طريق الحرارة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>عن طريق الأشعة تحت الحمراء</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>عن طريق الصوت</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#58</span>
+              <span class="q-title">ما هو العلم الذي يركز على إنشاء آلات ذكية تعمل وتتفاعل مثل البشر؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>علم الروبوت</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الذكاء الاصطناعي (AI)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>علم البيانات</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الأمن السيبراني</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#59</span>
+              <span class="q-title">ما هي تقنية تعلم الآلة (Machine Learning)؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>برمجة صارمة تعتمد على الأوامر فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>إنشاء خوارزميات تمكن الآلات من التعلم والقيام بتنبؤات بناء على بيانات</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>تقنية لربط الأجهزة بالإنترنت</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>تقنية لتخزين البيانات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#60</span>
+              <span class="q-title">ما هي التقنية التي تحول الكلام المنطوق إلى نص مكتوب؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>التعرف على الصور</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>الترجمة الآلية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>التعرف على الكلام (Speech Recognition)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>المساعدات الافتراضية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#61</span>
+              <span class="q-title">ما هو المستوى الأعلى من التحكم في القيادة الذاتية للسيارات؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>تنشيط المكابح فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>القيادة الذاتية لمسافات طويلة تحت شروط معينة</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>القيادة الذاتية المستقلة بغض النظر عن الظروف</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>التنبيه الصوتي للسائق</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#62</span>
+              <span class="q-title">ماذا يسمى الروبوت المخصص الذي لديه القدرة على الطيران والتقاط الصور؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الكوادكوبتر</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الطائرة المسيرة (Drone)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الروبوت الصناعي</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>السيارة ذاتية القيادة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#63</span>
+              <span class="q-title">ما هو الواقع الافتراضي (VR)؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>دمج العناصر الرقمية مع البيئة الحقيقية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>واقع محسوب يحاكي بيئة حقيقية ويسمح للمستخدم بالتفاعل معه</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>شبكة من الأجهزة المتصلة</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>تقنية الطباعة ثلاثية الأبعاد</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#64</span>
+              <span class="q-title">ما هي تقنية هولولنز (HoloLens)؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>نظارة واقع افتراضي كامل</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>شكل محسن من الواقع المعزز يحتوي على جهاز حاسب تشغيلي</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>ساعة ذكية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>طائرة مسيرة</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#65</span>
+              <span class="q-title">ما هو إنترنت الأشياء (IoT)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>شبكة من أجهزة الحاسب المكتبية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>شبكة من الأجهزة المادية والمركبات والأجهزة المنزلية التي تتواصل عبر الإنترنت</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>مواقع التواصل الاجتماعي</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>أنظمة التشغيل</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#66</span>
+              <span class="q-title">أي من الأجهزة التالية يعد من "التقنيات القابلة للارتداء"؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>الساعات الذكية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>أجهزة تتبع اللياقة البدنية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>النظارات الذكية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">د</span>
+                    <span>جميع ما ذكر</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#67</span>
+              <span class="q-title">ما هي تقنية NFC المستخدمة في الدفع عبر الأجهزة المحمولة؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>اتصال المجال القريب</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>الشبكة اللاسلكية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>البلوتوث</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الأقمار الصناعية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#68</span>
+              <span class="q-title">ما هي الميزة الرئيسية لتقنية الجيل الخامس (5G)؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>زمن وصول أقل وازدحام أقل واستهلاك أقل للطاقة</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>أنها أرخص من 4G</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>أنها تغطي الصحراء فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>أنها لا تحتاج إلى أبراج</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#69</span>
+              <span class="q-title">ما هو الكيوبت (Qubit) في الحوسبة الكمية؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>البت التقليدي</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>البت الكمي الذي يمكن أن يكون في وضعي التشغيل والإيقاف في نفس الوقت</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>وحدة قياس سرعة الإنترنت</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>نوع من المستشعرات</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#70</span>
+              <span class="q-title">ما هو النوعان الرئيسان للطباعة ثلاثية الأبعاد المذكوران في النص؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>الطباعة على نطاق ضيق وواسع</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>الطباعة بالليزر والحبر</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>الطباعة الضوئية والمغناطيسية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>الطباعة اليدوية والآلية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#71</span>
+              <span class="q-title">ما هي دقة شاشة 8K؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>1920 × 1080</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>3840 × 2160</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>5120 × 2880</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">د</span>
+                    <span>7680 × 4320</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#72</span>
+              <span class="q-title">ماذا يسمى النفايات الناتجة عن التخلص من الأجهزة الإلكترونية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>النفايات العضوية</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>النفايات الرقمية (E-waste)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>النفايات الصناعية</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>النفايات الطبية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#73</span>
+              <span class="q-title">ما هو المركز الوطني المسؤول عن إدارة النفايات في المملكة العربية السعودية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>موان (MWAN)</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>ناسا</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>جوجل</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>مايكروسوفت</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#74</span>
+              <span class="q-title">ما هي متلازمة رؤية جهاز الحاسب؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>آلام في الظهر فقط</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>الصداع وجفاف العينين وتشوش الرؤية نتيجة الاستخدام الطويل للشاشات</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>ضعف في السمع</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>حساسية جلدية</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#75</span>
+              <span class="q-title">لتقليل إجهاد العين، ينصح بالنظر كل 20 دقيقة إلى شيء يبعد عنك مسافة:</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>1 متر</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>3 أمتار</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>6 أمتار أو أكثر</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>20 متراً</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+    
+      <div class="unit-header">الوحدة الرابعة: البرمجة باستخدام لغة ترميز النص التشعبي (HTML) (25 سؤالاً)</div>
+      
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#76</span>
+              <span class="q-title">ماذا تعني لغة HTML؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>HyperText Markup Language</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>High Tech Modern Language</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>Home Tool Markup Language</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Hyperlink Text Machine Language</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#77</span>
+              <span class="q-title">أي وسم يُستخدم لتحديد بداية ونهاية مستند HTML؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><body> ... </body></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span><head> ... </head></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span><html> ... </html></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><title> ... </title></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#78</span>
+              <span class="q-title">ما هو الوسم المسؤول عن إدراج فقرة نصية في الصفحة؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><h1></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><p></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><br></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><a></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#79</span>
+              <span class="q-title">ما هو أكبر وسم للعناوين في HTML؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><h6></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><h1></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><head></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><title></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#80</span>
+              <span class="q-title">أي وسم يُستخدم لإنشاء قائمة مرتبة (مرقمة)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><ul></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><ol></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><li></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><dl></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#81</span>
+              <span class="q-title">أي وسم يُستخدم لإنشاء قائمة غير مرتبة (نقطية)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span><ul></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span><ol></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><li></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><list></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#82</span>
+              <span class="q-title">ما هو الوسم المستخدم لإنشاء ارتباط تشعبي (رابط)؟</span>
+              <span class="q-pts">100 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><link></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><a></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><href></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><url></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#83</span>
+              <span class="q-title">كيف تجعل الرابط يفتح في نافذة متصفح جديدة؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>target="_self"</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>target="_blank"</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>target="_new"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>target="_parent"</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#84</span>
+              <span class="q-title">ما هي الخاصية التي تحدد مسار الصورة في وسم <img>؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>href</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>src</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>link</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>path</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#85</span>
+              <span class="q-title">ما هي الخاصية التي توفر نصاً بديلاً للصورة في حال لم يتم تحميلها؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>title</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>alt</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>desc</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>text</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#86</span>
+              <span class="q-title">كيف يتم إنشاء رابط للبريد الإلكتروني يفتح تطبيق البريد عند الضغط عليه؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span><a href="mailto:email@example.com"></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span><a href="email:email@example.com"></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><a href="http:email@example.com"></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><a href="send:email@example.com"></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#87</span>
+              <span class="q-title">أي وسم يُستخدم لتضمين مقطع فيديو في الصفحة؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><media></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><video></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><movie></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><mp4></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#88</span>
+              <span class="q-title">ما هو وسم النموذج (Form) في HTML؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><input></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><form></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><fieldset></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><label></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#89</span>
+              <span class="q-title">أي نوع من <input> يُستخدم لإدخال كلمة المرور وإخفاء النص؟</span>
+              <span class="q-pts">200 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>type="text"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>type="hidden"</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>type="password"</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>type="email"</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#90</span>
+              <span class="q-title">أي نوع من <input> يُستخدم لإنشاء زر إرسال النموذج؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>type="button"</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>type="submit"</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>type="send"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>type="reset"</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#91</span>
+              <span class="q-title">أي نوع من <input> يسمح للمستخدم باختيار خيار واحد فقط من متعدد؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>type="checkbox"</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>type="radio"</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>type="select"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>type="option"</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#92</span>
+              <span class="q-title">ما هو العنصر الذي يُستخدم لإنشاء حقل نصي متعدد الأسطر؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><input type="text"></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><textarea></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><textbox></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><multiline></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#93</span>
+              <span class="q-title">ما هي الخاصية التي تحدد القيمة الأولية أو النص التوضيحي داخل حقل الإدخال؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>value</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>placeholder</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>name</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>default</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#94</span>
+              <span class="q-title">ما هو الوسم الذي يعمل كفاصل أسطر داخل النص؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><hr></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><br></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><p></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><span></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#95</span>
+              <span class="q-title">كيف يمكن ربط عنصر في القائمة بجزء معين في نفس الصفحة؟</span>
+              <span class="q-pts">300 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">أ</span>
+                    <span>باستخدام href="#id_name"</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>باستخدام href="id_name"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>باستخدام src="#id_name"</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>باستخدام link="id_name"</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#96</span>
+              <span class="q-title">أي وسم يتم استخدامه لتجميع العناصر ذات الصلة في النموذج مع إطار حولها؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><group></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><fieldset></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><form></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><section></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#97</span>
+              <span class="q-title">ما هو الوسم المستخدم لإضافة عنوان (Legend) لمجموعة الحقول في النموذج؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span><title></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span><legend></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span><caption></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span><header></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#98</span>
+              <span class="q-title">أي محرر نصوص يُنصح باستخدامه لكتابة أكواد HTML مع أدوات مساعدة؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>Notepad</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ب</span>
+                    <span>Visual Studio Code</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ج</span>
+                    <span>WordPad</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>Paint</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#99</span>
+              <span class="q-title">ما هو الامتداد الصحيح لحفظ ملف الصفحة الإلكترونية؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>.txt</span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>.doc</span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>.html</span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>.js</span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+          <div class="q-card">
+            <div class="q-head">
+              <span class="q-num">#100</span>
+              <span class="q-title">أين يتم وضع محتوى الصفحة (النصوص والصور) الذي يظهر للمستخدم في كود HTML؟</span>
+              <span class="q-pts">500 ن</span>
+            </div>
+            <div class="options-row">
+              
+                  <div class="opt ">
+                    <span class="opt-letter">أ</span>
+                    <span>داخل وسم <head></span>
+                    
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">ب</span>
+                    <span>داخل وسم <title></span>
+                    
+                  </div>
+                
+                  <div class="opt opt-correct">
+                    <span class="opt-letter">ج</span>
+                    <span>داخل وسم <body></span>
+                    <span class="check-mark">✓</span>
+                  </div>
+                
+                  <div class="opt ">
+                    <span class="opt-letter">د</span>
+                    <span>داخل وسم <meta></span>
+                    
+                  </div>
+                
+            </div>
+          </div>
+        
+    
+  </div>
+</body>
+</html>

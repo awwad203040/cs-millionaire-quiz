@@ -1,0 +1,84 @@
+{
+  "name": "cs-millionaire-quiz",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "app": "npm run build && electron .",
+    "app:start": "electron .",
+    "package": "npm run build && electron-builder --win dir"
+  },
+  "build": {
+    "electronDist": "node_modules/electron/dist",
+    "appId": "com.millionaire.csquiz",
+    "productName": "تحدي العباقرة في الحاسب",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "public/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "public/questions_bank.pdf",
+        "to": "questions_bank.pdf"
+      },
+      {
+        "from": "node_modules/cloudflared/bin/cloudflared.exe",
+        "to": "cloudflared.exe"
+      }
+    ],
+    "asarUnpack": [
+      "**/questions_bank.pdf",
+      "**/cloudflared.exe"
+    ],
+    "win": {
+      "target": [
+        "dir",
+        "nsis"
+      ],
+      "icon": "public/logo.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "تحدي العباقرة في الحاسب",
+      "installerIcon": "public/logo.ico",
+      "uninstallerIcon": "public/logo.ico",
+      "installerHeaderIcon": "public/logo.ico"
+    }
+  },
+  "dependencies": {
+    "canvas-confetti": "^1.9.4",
+    "cloudflared": "^0.7.3",
+    "lucide-react": "^1.16.0",
+    "pdf-parse": "^2.4.5",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.22.1"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}
