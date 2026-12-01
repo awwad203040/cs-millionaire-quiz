@@ -1,4 +1,6 @@
 const http = require('http');
+const https = require('https');
+const dns = require('dns');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -9,6 +11,10 @@ let wss = null;
 let currentPort = 3000;
 let tunnel = null;
 let onlineUrl = null;
+let tunnelStatus = 'idle'; // 'idle' | 'connecting' | 'verifying' | 'ready' | 'error'
+let tunnelAttemptId = 0;
+let tunnelRetryTimer = null;
+let isServerStopping = false;
 
 let gameState = {
   currentQuestion: null,
@@ -27,24 +33,67 @@ let onAudienceVoteCallback = null;
 let onOnlineUrlCallback = null;
 let onPlayersUpdatedCallback = null;
 
-// Get local IPv4 address with priority for physical Wi-Fi and Ethernet
-function getLocalIpAddress() {
+// Score network interfaces so Wi-Fi / Hotspot / Ethernet are prioritized over virtual adapters
+function scoreInterface(name, address) {
+  const lower = (name || '').toLowerCase();
+  const isVirtual =
+    lower.includes('vethernet') ||
+    lower.includes('virtual') ||
+    lower.includes('vmware') ||
+    lower.includes('vbox') ||
+    lower.includes('wsl') ||
+    lower.includes('hyper-v') ||
+    lower.includes('docker') ||
+    lower.includes('bluetooth') ||
+    lower.includes('loopback');
+
+  if (isVirtual) return -100;
+
+  let score = 0;
+  // Prefer Wi-Fi or Windows Mobile Hotspot (192.168.137.1) for phone connections
+  if (lower.includes('wi-fi') || lower.includes('wifi') || lower.includes('wlan') || lower.includes('wireless') || name.includes('لاسلكي')) {
+    score += 40;
+  }
+  if (address === '192.168.137.1' || lower.includes('local area connection*') || name.includes('الاتصال المحلي*')) {
+    score += 35;
+  }
+  if (lower.includes('ethernet') || lower.includes('eth')) {
+    score += 20;
+  }
+  if (address.startsWith('192.168.') || address.startsWith('10.') || /^172\.(1[6-9]|2\d|3[01])\./.test(address)) {
+    score += 10;
+  }
+  return score;
+}
+
+// Get all valid local IPv4 candidates sorted by priority
+function getLocalIpCandidates(port = currentPort) {
   const interfaces = os.networkInterfaces();
   const candidates = [];
   for (const name of Object.keys(interfaces)) {
     for (const iface of interfaces[name]) {
-      if (iface.family === 'IPv4' && !iface.internal && iface.address !== '127.0.0.1') {
-        candidates.push({ name, address: iface.address });
+      if (iface.family === 'IPv4' && !iface.internal && iface.address !== '127.0.0.1' && !iface.address.startsWith('169.254.')) {
+        const score = scoreInterface(name, iface.address);
+        if (score >= 0) {
+          candidates.push({
+            name,
+            ip: iface.address,
+            url: `http://${iface.address}:${port}`,
+            score,
+          });
+        }
       }
     }
   }
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates;
+}
+
+// Get primary local IPv4 address with priority for Wi-Fi, Hotspot, and physical Ethernet
+function getLocalIpAddress() {
+  const candidates = getLocalIpCandidates(currentPort);
   if (candidates.length > 0) {
-    // Prefer Wi-Fi or Ethernet over virtual/loopback adapters
-    const best = candidates.find(c => {
-      const lower = c.name.toLowerCase();
-      return !lower.includes('vethernet') && !lower.includes('virtual') && !lower.includes('wsl');
-    }) || candidates[0];
-    return best.address;
+    return candidates[0].ip;
   }
   return '127.0.0.1';
 }
@@ -535,12 +584,35 @@ function getClientHTML() {
       }
     }
 
+    let wsReconnectTimer = null;
+    let wsHeartbeatTimer = null;
+
+    function scheduleReconnect() {
+      if (wsReconnectTimer) return;
+      wsReconnectTimer = setTimeout(() => {
+        wsReconnectTimer = null;
+        connect();
+      }, 2000);
+    }
+
     function connect() {
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
       const loc = window.location;
       const wsUrl = (loc.protocol === 'https:' ? 'wss://' : 'ws://') + loc.host;
-      ws = new WebSocket(wsUrl);
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (e) {
+        scheduleReconnect();
+        return;
+      }
 
       ws.onopen = () => {
+        if (wsReconnectTimer) {
+          clearTimeout(wsReconnectTimer);
+          wsReconnectTimer = null;
+        }
         document.getElementById('connStatus').className = 'status-badge online';
         document.getElementById('connStatus').innerText = 'متصل 🟢';
 
@@ -552,12 +624,27 @@ function getClientHTML() {
             teamId: myRole
           }));
         }
+
+        if (wsHeartbeatTimer) clearInterval(wsHeartbeatTimer);
+        wsHeartbeatTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try { ws.send(JSON.stringify({ type: 'PING' })); } catch (e) {}
+          }
+        }, 25000);
+      };
+
+      ws.onerror = () => {
+        try { ws.close(); } catch (e) {}
       };
 
       ws.onclose = () => {
+        if (wsHeartbeatTimer) {
+          clearInterval(wsHeartbeatTimer);
+          wsHeartbeatTimer = null;
+        }
         document.getElementById('connStatus').className = 'status-badge offline';
-        document.getElementById('connStatus').innerText = 'انقطع الاتصال 🔴';
-        setTimeout(connect, 2000);
+        document.getElementById('connStatus').innerText = 'جاري إعادة الاتصال 🔴';
+        scheduleReconnect();
       };
 
       ws.onmessage = (evt) => {
@@ -774,10 +861,156 @@ function getClientHTML() {
       updatePlayerBannerUI();
     }
 
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && (!ws || ws.readyState === WebSocket.CLOSED)) {
+        connect();
+      }
+    });
+
     connect();
   </script>
 </body>
 </html>`;
+}
+
+function stopTunnelProcess() {
+  tunnelAttemptId++;
+  if (tunnelRetryTimer) {
+    clearTimeout(tunnelRetryTimer);
+    tunnelRetryTimer = null;
+  }
+  if (tunnel) {
+    const oldTunnel = tunnel;
+    tunnel = null;
+    try {
+      oldTunnel.stop();
+    } catch (e) {}
+    try {
+      if (oldTunnel.process && !oldTunnel.process.killed) {
+        oldTunnel.process.kill('SIGKILL');
+      }
+    } catch (e) {}
+  }
+  onlineUrl = null;
+}
+
+function scheduleTunnelRetry(localPort, delayMs = 5000) {
+  if (isServerStopping) return;
+  if (tunnelRetryTimer) {
+    clearTimeout(tunnelRetryTimer);
+  }
+  tunnelRetryTimer = setTimeout(() => {
+    tunnelRetryTimer = null;
+    if (!isServerStopping) {
+      startOnlineTunnel(localPort);
+    }
+  }, delayMs);
+}
+
+function checkPublicDns(hostname) {
+  return new Promise((resolve) => {
+    try {
+      const resolver = new dns.Resolver();
+      resolver.setServers(['8.8.8.8', '1.1.1.1']);
+      const timer = setTimeout(() => resolve(false), 2000);
+      resolver.resolve4(hostname, (err, addrs) => {
+        clearTimeout(timer);
+        resolve(!err && Array.isArray(addrs) && addrs.length > 0);
+      });
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function checkSystemDns(hostname) {
+  return new Promise((resolve) => {
+    try {
+      const timer = setTimeout(() => resolve(false), 2000);
+      dns.resolve4(hostname, (err, addrs) => {
+        clearTimeout(timer);
+        resolve(!err && Array.isArray(addrs) && addrs.length > 0);
+      });
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function checkHttpsPing(targetUrl) {
+  return new Promise((resolve) => {
+    try {
+      const req = https.get(`${targetUrl}/ping`, (res) => {
+        let body = '';
+        res.on('data', (c) => { body += c; });
+        res.on('end', () => {
+          resolve(res.statusCode === 200 && body.trim() === 'OK');
+        });
+      });
+      req.on('error', () => resolve(false));
+      req.setTimeout(2500, () => {
+        req.destroy();
+        resolve(false);
+      });
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+async function verifyAndPublishTunnelUrl(candidateUrl, attemptId, localPort) {
+  let hostname = '';
+  try {
+    hostname = new URL(candidateUrl).hostname;
+  } catch (e) {
+    return;
+  }
+
+  tunnelStatus = 'verifying';
+  let sysHttpsSuccessCount = 0;
+
+  // Poll up to ~25 seconds until global DNS propagates and HTTPS /ping responds 200 OK
+  for (let i = 1; i <= 20; i++) {
+    await new Promise((r) => setTimeout(r, 1250));
+    if (isServerStopping || attemptId !== tunnelAttemptId) return;
+
+    const [pubDnsOk, sysDnsOk, httpsOk] = await Promise.all([
+      checkPublicDns(hostname),
+      checkSystemDns(hostname),
+      checkHttpsPing(candidateUrl),
+    ]);
+
+    if (isServerStopping || attemptId !== tunnelAttemptId) return;
+
+    if (sysDnsOk && httpsOk) {
+      sysHttpsSuccessCount++;
+    } else {
+      sysHttpsSuccessCount = 0;
+    }
+
+    // Publish only when HTTPS ping succeeds AND public DNS propagated (or system DNS+HTTPS succeeded stably if UDP 53 is firewalled)
+    if ((pubDnsOk && httpsOk) || (i >= 5 && sysHttpsSuccessCount >= 2)) {
+      console.log(`Online Cloudflare tunnel verified & ready (attempt #${i}):`, candidateUrl);
+      onlineUrl = candidateUrl;
+      tunnelStatus = 'ready';
+      if (onOnlineUrlCallback) {
+        try { onOnlineUrlCallback(candidateUrl); } catch (e) {}
+      }
+      broadcast({ type: 'TUNNEL_READY', url: candidateUrl });
+      return;
+    }
+  }
+
+  // If verification never succeeded, restart the tunnel cleanly so user never gets a broken QR code
+  if (!isServerStopping && attemptId === tunnelAttemptId) {
+    console.warn('Cloudflare tunnel URL failed verification; restarting tunnel...');
+    onlineUrl = null;
+    tunnelStatus = 'error';
+    if (onOnlineUrlCallback) {
+      try { onOnlineUrlCallback(null); } catch (e) {}
+    }
+    scheduleTunnelRetry(localPort, 3000);
+  }
 }
 
 function startOnlineTunnel(localPort) {
@@ -785,58 +1018,84 @@ function startOnlineTunnel(localPort) {
     const binPath = getCloudflaredBinPath();
     if (!binPath) {
       console.warn('cloudflared binary not found; running on local network only.');
+      tunnelStatus = 'error';
       return;
     }
     const { use, Tunnel } = require('cloudflared');
     use(binPath);
 
-    if (tunnel) {
-      try { tunnel.stop(); } catch (e) {}
-      tunnel = null;
-    }
+    stopTunnelProcess();
+    const myAttemptId = tunnelAttemptId;
+    tunnelStatus = 'connecting';
 
-    // Explicitly bind to 127.0.0.1 IPv4 loopback so cloudflared connects reliably on Windows
-    tunnel = Tunnel.quick(`http://127.0.0.1:${localPort}`);
+    // Explicitly bind to 127.0.0.1 IPv4 loopback and use http2 over TCP/443 for maximum router/school compatibility
+    tunnel = Tunnel.quick(`http://127.0.0.1:${localPort}`, {
+      '--protocol': 'http2',
+      '--no-autoupdate': true,
+    });
+
     tunnel.on('url', (u) => {
-      console.log('Online Cloudflare tunnel ready:', u);
-      onlineUrl = u;
-      if (onOnlineUrlCallback) {
-        onOnlineUrlCallback(u);
-      }
-      broadcast({ type: 'TUNNEL_READY', url: u });
+      if (isServerStopping || myAttemptId !== tunnelAttemptId) return;
+      console.log('Cloudflare tunnel URL generated (verifying DNS/HTTPS before showing QR):', u);
+      verifyAndPublishTunnelUrl(u, myAttemptId, localPort);
     });
 
     tunnel.on('error', (err) => {
+      if (myAttemptId !== tunnelAttemptId) return;
       console.error('Cloudflare tunnel error:', err);
+      onlineUrl = null;
+      tunnelStatus = 'error';
+      if (onOnlineUrlCallback) {
+        try { onOnlineUrlCallback(null); } catch (e) {}
+      }
     });
 
     tunnel.on('exit', (code, signal) => {
+      if (myAttemptId !== tunnelAttemptId) return;
       console.warn(`Cloudflare tunnel process exited (code: ${code}, signal: ${signal}).`);
+      onlineUrl = null;
+      tunnelStatus = 'error';
+      if (onOnlineUrlCallback) {
+        try { onOnlineUrlCallback(null); } catch (e) {}
+      }
+      if (!isServerStopping) {
+        scheduleTunnelRetry(localPort, 6000);
+      }
     });
   } catch (err) {
     console.error('Failed to initialize online tunnel:', err);
+    tunnelStatus = 'error';
   }
 }
 
 function restartOnlineTunnel() {
   onlineUrl = null;
+  tunnelStatus = 'connecting';
+  if (onOnlineUrlCallback) {
+    try { onOnlineUrlCallback(null); } catch (e) {}
+  }
   startOnlineTunnel(currentPort);
   return getServerInfo();
 }
 
 function getServerInfo() {
-  const localUrl = `http://${getLocalIpAddress()}:${currentPort}`;
+  const localUrls = getLocalIpCandidates(currentPort);
+  const primaryIp = localUrls.length > 0 ? localUrls[0].ip : getLocalIpAddress();
+  const localUrl = `http://${primaryIp}:${currentPort}`;
   return {
-    ip: getLocalIpAddress(),
+    ip: primaryIp,
     port: currentPort,
     localUrl,
+    localUrls,
     onlineUrl,
+    tunnelStatus,
     url: onlineUrl || localUrl,
     isOnline: !!onlineUrl,
   };
 }
 
 function startServer(port = 3000, callbacks = {}) {
+  isServerStopping = false;
   currentPort = port;
   onTeamAnswerCallback = callbacks.onTeamAnswer;
   onAudienceVoteCallback = callbacks.onAudienceVote;
@@ -926,6 +1185,9 @@ function startServer(port = 3000, callbacks = {}) {
         ws.on('message', (message) => {
           try {
             const data = JSON.parse(message);
+            if (data.type === 'PING') {
+              return;
+            }
             if (data.type === 'PLAYER_REGISTER') {
               const existingIndex = registeredPlayers.findIndex(p => p.id === data.id);
               const playerObj = {
@@ -992,10 +1254,8 @@ function broadcast(msgObj) {
 }
 
 function stopServer() {
-  if (tunnel) {
-    try { tunnel.stop(); } catch (e) {}
-    tunnel = null;
-  }
+  isServerStopping = true;
+  stopTunnelProcess();
   if (wss) {
     wss.close();
     wss = null;

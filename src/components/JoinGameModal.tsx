@@ -20,7 +20,9 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'local' | 'online'>('local');
   const [onlineUrl, setOnlineUrl] = useState<string | null>(null);
+  const [tunnelStatus, setTunnelStatus] = useState<string>('connecting');
   const [localUrl, setLocalUrl] = useState<string>('');
+  const [localUrls, setLocalUrls] = useState<{ name: string; ip: string; url: string }[]>([]);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -31,8 +33,11 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
     if (isRefreshing) return;
     setIsRefreshing(true);
     setOnlineUrl(null);
-    setQrDataUrl('');
-    setIsLoading(true);
+    setTunnelStatus('connecting');
+    if (activeTab === 'online') {
+      setQrDataUrl('');
+      setIsLoading(true);
+    }
     try {
       if (window.electronAPI?.restartTunnel) {
         await window.electronAPI.restartTunnel();
@@ -83,6 +88,10 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
         if (window.electronAPI?.getServerInfo) {
           const info = await window.electronAPI.getServerInfo();
           if (isMounted && info) {
+            if (Array.isArray(info.localUrls) && info.localUrls.length > 0) {
+              setLocalUrls(info.localUrls);
+            }
+
             // Find real LAN IP (never localhost)
             let detectedLocal = '';
             if (info.localUrl && !info.localUrl.includes('localhost') && !info.localUrl.includes('127.0.0.1')) {
@@ -91,19 +100,46 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
               detectedLocal = `http://${info.ip}:${info.port || 3000}`;
             }
 
-            if (detectedLocal) {
-              setLocalUrl(detectedLocal);
+            const effectiveLocal =
+              (localUrl && info.localUrls?.some(item => item.url === localUrl))
+                ? localUrl
+                : detectedLocal;
+
+            if (effectiveLocal) {
+              setLocalUrl(effectiveLocal);
+            }
+
+            if (info.tunnelStatus) {
+              setTunnelStatus(info.tunnelStatus);
             }
 
             if (info.onlineUrl) {
               setOnlineUrl(info.onlineUrl);
-              if (activeTab === 'online') {
+            } else {
+              setOnlineUrl(null);
+            }
+
+            // Always generate QR for whichever tab is active!
+            if (activeTab === 'online') {
+              if (info.onlineUrl) {
                 await generateQr(info.onlineUrl);
+                if (pollInterval) clearInterval(pollInterval);
+                return true;
+              } else {
+                setQrDataUrl('');
+                setIsLoading(info.tunnelStatus !== 'error');
               }
-              if (pollInterval) clearInterval(pollInterval);
-              return true;
-            } else if (activeTab === 'local' && detectedLocal) {
-              await generateQr(detectedLocal);
+            } else if (activeTab === 'local') {
+              if (effectiveLocal) {
+                await generateQr(effectiveLocal);
+              } else {
+                setQrDataUrl('');
+                setIsLoading(false);
+              }
+              if (info.onlineUrl && pollInterval) {
+                clearInterval(pollInterval);
+                return true;
+              }
             }
           }
         }
@@ -116,23 +152,32 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
     // Initial fetch
     fetchServerInfo();
 
-    // Poll every 1.5 seconds while waiting for Cloudflare tunnel (up to 15 tries = 22s)
+    // Poll every 1.5 seconds while waiting for verified Cloudflare tunnel (up to 25 tries = ~37s)
     pollInterval = setInterval(async () => {
       pollCount++;
       const gotOnline = await fetchServerInfo();
-      if (gotOnline || pollCount > 15) {
+      if (gotOnline || pollCount > 25) {
         if (pollInterval) clearInterval(pollInterval);
       }
     }, 1500);
 
-    // Realtime IPC push event from main process when online tunnel is ready
-    const cleanup = window.electronAPI?.onOnlineUrlReady?.((newOnlineUrl: string) => {
-      if (isMounted && newOnlineUrl) {
+    // Realtime IPC push event from main process when online tunnel is verified or reset
+    const cleanup = window.electronAPI?.onOnlineUrlReady?.((newOnlineUrl: string | null) => {
+      if (!isMounted) return;
+      if (newOnlineUrl) {
         setOnlineUrl(newOnlineUrl);
+        setTunnelStatus('ready');
         if (activeTab === 'online') {
           generateQr(newOnlineUrl);
         }
         if (pollInterval) clearInterval(pollInterval);
+      } else {
+        setOnlineUrl(null);
+        setTunnelStatus('connecting');
+        if (activeTab === 'online') {
+          setQrDataUrl('');
+          setIsLoading(true);
+        }
       }
     });
 
@@ -141,7 +186,7 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
       if (pollInterval) clearInterval(pollInterval);
       if (cleanup) cleanup();
     };
-  }, [isOpen, activeTab, generateQr]);
+  }, [isOpen, activeTab, localUrl, generateQr]);
 
   // Handle Tab Switch
   const handleSwitchTab = (tab: 'online' | 'local') => {
@@ -151,7 +196,7 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
         generateQr(onlineUrl);
       } else {
         setQrDataUrl('');
-        setIsLoading(true);
+        setIsLoading(tunnelStatus !== 'error');
       }
     } else {
       if (localUrl && !localUrl.includes('localhost') && !localUrl.includes('127.0.0.1')) {
@@ -163,8 +208,19 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
     }
   };
 
+  const handleSelectLocalUrl = (url: string) => {
+    setLocalUrl(url);
+    if (activeTab === 'local') {
+      generateQr(url);
+    }
+  };
+
   const currentDisplayUrl = activeTab === 'online' 
-    ? (onlineUrl || 'جاري إنشاء الرابط السحابي... (ثوانٍ معدودة ⏳)')
+    ? (onlineUrl || (tunnelStatus === 'verifying'
+        ? 'جاري التحقق من جاهزية الرابط السحابي... ⏳'
+        : tunnelStatus === 'error'
+          ? 'تعذر إنشاء الرابط السحابي (تحقق من الإنترنت)'
+          : 'جاري إنشاء الرابط السحابي... (ثوانٍ معدودة ⏳)'))
     : (localUrl || 'جاري تحديد عنوان IP المحلي...');
 
   const handleCopyLink = () => {
@@ -247,9 +303,13 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
           <div className="flex flex-col items-center justify-center p-3 bg-slate-950/70 rounded-2xl border border-amber-500/30 shadow-inner">
             <div className="p-2 bg-white rounded-2xl shadow-lg border-2 border-amber-400 mb-2 transition-transform hover:scale-105 duration-300">
               {isLoading ? (
-                <div className="w-[170px] h-[170px] flex flex-col items-center justify-center text-slate-700 text-xs font-bold gap-2">
+                <div className="w-[170px] h-[170px] flex flex-col items-center justify-center text-slate-700 text-xs font-bold gap-2 text-center px-2">
                   <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
-                  <span>جاري تجهيز الباركود...</span>
+                  <span>
+                    {activeTab === 'online' && tunnelStatus === 'verifying'
+                      ? 'جاري التحقق من تفعيل الرابط للجوال...'
+                      : 'جاري تجهيز الباركود...'}
+                  </span>
                 </div>
               ) : qrDataUrl ? (
                 <img
@@ -258,12 +318,44 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
                   className="w-[170px] h-[170px] object-contain rounded-lg block"
                 />
               ) : (
-                <div className="w-[170px] h-[170px] flex flex-col items-center justify-center text-amber-300 text-[11px] font-bold p-2 text-center gap-2">
-                  <Wifi className="w-8 h-8 text-amber-400 animate-pulse" />
-                  <span>{activeTab === 'online' ? 'جاري الاتصال بالسحابة...' : 'تأكد من اتصال الجهاز بالواي فاي'}</span>
+                <div className="w-[170px] h-[170px] flex flex-col items-center justify-center text-slate-700 text-[11px] font-bold p-2 text-center gap-2">
+                  <Wifi className="w-8 h-8 text-amber-500" />
+                  <span>
+                    {activeTab === 'online'
+                      ? 'تعذر تفعيل الرابط السحابي؛ تأكد من الإنترنت أو استخدم الشبكة المحلية'
+                      : 'تأكد من اتصال الجهاز بالواي فاي أو نقطة الاتصال'}
+                  </span>
+                  {activeTab === 'online' && (
+                    <button
+                      onClick={() => handleSwitchTab('local')}
+                      className="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-black hover:bg-sky-500 transition-colors"
+                    >
+                      التبديل للشبكة المحلية ⚡
+                    </button>
+                  )}
                 </div>
               )}
             </div>
+
+            {/* Multiple local interfaces switcher (if PC has both Ethernet and Wi-Fi / Hotspot) */}
+            {activeTab === 'local' && localUrls.length > 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-1 mb-2">
+                {localUrls.map((cand) => (
+                  <button
+                    key={cand.ip}
+                    onClick={() => handleSelectLocalUrl(cand.url)}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
+                      localUrl === cand.url
+                        ? 'bg-sky-500/30 text-sky-200 border-sky-400'
+                        : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
+                    }`}
+                    title={cand.name}
+                  >
+                    {cand.ip}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Status explanation pill */}
             <div className="mb-2 text-center">
@@ -271,12 +363,18 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
                 onlineUrl ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">
                     <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                    <span>رابط آمن أونلاين يعمل من أي جوال أو شبكة فوراً</span>
+                    <span>رابط آمن أونلاين مُتحقق منه ويعمل من أي جوال فوراً</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold animate-pulse">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    <span>جاري ربط السيرفر السحابي أونلاين...</span>
+                    <span>
+                      {tunnelStatus === 'verifying'
+                        ? 'جاري تأكيد تفعيل الدومين قبل عرض الباركود...'
+                        : tunnelStatus === 'error'
+                          ? 'الرابط السحابي غير متصل (اضغط تحديث أو استخدم الواي فاي)'
+                          : 'جاري ربط السيرفر السحابي أونلاين...'}
+                    </span>
                   </span>
                 )
               ) : (

@@ -1,11 +1,19 @@
 /// <reference types="vite/client" />
 
+export interface LocalUrlCandidate {
+  name: string;
+  ip: string;
+  url: string;
+}
+
 export interface ServerInfo {
   ip: string;
   port: number;
   url: string;
   localUrl: string;
+  localUrls?: LocalUrlCandidate[];
   onlineUrl?: string | null;
+  tunnelStatus?: 'idle' | 'connecting' | 'verifying' | 'ready' | 'error';
   isOnline: boolean;
 }
 
@@ -30,7 +38,7 @@ export interface ElectronAPI {
   updateGameState: (state: any) => Promise<{ success: boolean }>;
   onTeamAnswer: (callback: (data: { teamId: string; choice: number; playerName?: string; playerId?: string }) => void) => () => void;
   onAudienceVote: (callback: (data: Record<number, number>) => void) => () => void;
-  onOnlineUrlReady: (callback: (url: string) => void) => () => void;
+  onOnlineUrlReady: (callback: (url: string | null) => void) => () => void;
   onPlayersUpdated?: (callback: (players: PlayerInfo[]) => void) => () => void;
 }
 
