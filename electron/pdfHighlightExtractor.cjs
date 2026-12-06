@@ -1,3 +1,120 @@
+// Polyfill DOMMatrix, ImageData, and Path2D in Electron/Node main process before loading pdf-parse
+// so PDF text & operator extraction never fails if @napi-rs/canvas cannot load inside ASAR.
+(function ensurePdfPolyfills() {
+  if (typeof globalThis.DOMMatrix === 'undefined') {
+    try {
+      const canvasPkg = require('@napi-rs/canvas');
+      if (canvasPkg && canvasPkg.DOMMatrix) {
+        globalThis.DOMMatrix = canvasPkg.DOMMatrix;
+        if (!globalThis.ImageData && canvasPkg.ImageData) globalThis.ImageData = canvasPkg.ImageData;
+        if (!globalThis.Path2D && canvasPkg.Path2D) globalThis.Path2D = canvasPkg.Path2D;
+      }
+    } catch (e) {
+      // Fallback to pure-JS DOMMatrix below
+    }
+  }
+
+  if (typeof globalThis.DOMMatrix === 'undefined') {
+    class PureDOMMatrix {
+      constructor(init) {
+        this.a = 1; this.b = 0; this.c = 0; this.d = 1; this.e = 0; this.f = 0;
+        if (Array.isArray(init)) {
+          if (init.length >= 6) {
+            [this.a, this.b, this.c, this.d, this.e, this.f] = init.slice(0, 6).map(Number);
+          }
+        } else if (init && typeof init === 'object') {
+          this.a = Number(init.a ?? 1); this.b = Number(init.b ?? 0);
+          this.c = Number(init.c ?? 0); this.d = Number(init.d ?? 1);
+          this.e = Number(init.e ?? 0); this.f = Number(init.f ?? 0);
+        }
+      }
+      _mul(m1, m2) {
+        return [
+          m1.a * m2.a + m1.c * m2.b,
+          m1.b * m2.a + m1.d * m2.b,
+          m1.a * m2.c + m1.c * m2.d,
+          m1.b * m2.c + m1.d * m2.d,
+          m1.a * m2.e + m1.c * m2.f + m1.e,
+          m1.b * m2.e + m1.d * m2.f + m1.f,
+        ];
+      }
+      multiplySelf(other) {
+        const o = other instanceof PureDOMMatrix ? other : new PureDOMMatrix(other);
+        const [a, b, c, d, e, f] = this._mul(this, o);
+        this.a = a; this.b = b; this.c = c; this.d = d; this.e = e; this.f = f;
+        return this;
+      }
+      preMultiplySelf(other) {
+        const o = other instanceof PureDOMMatrix ? other : new PureDOMMatrix(other);
+        const [a, b, c, d, e, f] = this._mul(o, this);
+        this.a = a; this.b = b; this.c = c; this.d = d; this.e = e; this.f = f;
+        return this;
+      }
+      multiply(other) {
+        return new PureDOMMatrix(this).multiplySelf(other);
+      }
+      translate(tx = 0, ty = 0) {
+        return new PureDOMMatrix(this).multiplySelf([1, 0, 0, 1, tx, ty]);
+      }
+      scale(sx = 1, sy = sx) {
+        return new PureDOMMatrix(this).multiplySelf([sx, 0, 0, sy, 0, 0]);
+      }
+      invertSelf() {
+        const det = this.a * this.d - this.b * this.c;
+        if (!det || !isFinite(det)) {
+          this.a = NaN; this.b = NaN; this.c = NaN; this.d = NaN; this.e = NaN; this.f = NaN;
+          return this;
+        }
+        const { a, b, c, d, e, f } = this;
+        this.a = d / det;
+        this.b = -b / det;
+        this.c = -c / det;
+        this.d = a / det;
+        this.e = (c * f - d * e) / det;
+        this.f = (b * e - a * f) / det;
+        return this;
+      }
+      inverse() {
+        return new PureDOMMatrix(this).invertSelf();
+      }
+      transformPoint(pt = {}) {
+        const x = Number(pt.x ?? 0);
+        const y = Number(pt.y ?? 0);
+        return {
+          x: this.a * x + this.c * y + this.e,
+          y: this.b * x + this.d * y + this.f,
+          z: Number(pt.z ?? 0),
+          w: Number(pt.w ?? 1),
+        };
+      }
+      static fromMatrix(other) {
+        return new PureDOMMatrix(other);
+      }
+    }
+    globalThis.DOMMatrix = PureDOMMatrix;
+  }
+
+  if (typeof globalThis.ImageData === 'undefined') {
+    globalThis.ImageData = class ImageData {
+      constructor(width, height) {
+        this.width = width;
+        this.height = height;
+        this.data = new Uint8ClampedArray(Math.max(0, width * height * 4));
+      }
+    };
+  }
+
+  if (typeof globalThis.Path2D === 'undefined') {
+    globalThis.Path2D = class Path2D {
+      rect() {}
+      addPath() {}
+      moveTo() {}
+      lineTo() {}
+      closePath() {}
+    };
+  }
+})();
+
 const { PDFParse } = require('pdf-parse');
 
 function mulMatrix(m1, m2) {
@@ -136,21 +253,39 @@ function extractCellText(cellItems) {
     .trim();
 }
 
+function normalizeHeaderSegmentText(t) {
+  return (t || '')
+    .normalize('NFKC')
+    .replace(/\u06CC/g, '\u064A')
+    .replace(/[\u06A9\u06AA]/g, '\u0643')
+    .replace(/[\u06BE\u06C1\u06D5]/g, '\u0647')
+    .replace(/[\)\(]/g, (ch) => (ch === ')' ? '(' : ')')) // normalize RTL-mirrored parens cleanly for matching
+    .trim();
+}
+
 /**
- * Detects whether a line's segments form an RTL MCQ table header (السؤال | أ | ب | ج | د).
+ * Detects whether a line's segments form an RTL MCQ table header (السؤال | الخيار (أ) / أ | ب | ج | د).
  * Returns exact column dividers if detected, else null.
  */
 function detectTableHeaderColumns(segments) {
   if (!segments || segments.length < 4) return null;
-  const findSeg = (rx) => segments.find((s) => rx.test(s.text.normalize('NFKC').trim()));
-  const segA = findSeg(/^(?:أ|ا|A)$/i);
-  const segB = findSeg(/^(?:ب|B)$/i);
-  const segC = findSeg(/^(?:ج|C)$/i);
-  const segD = findSeg(/^(?:د|D)$/i);
+  const findSeg = (rx) => segments.find((s) => {
+    const norm = (s.text || '')
+      .normalize('NFKC')
+      .replace(/\u06CC/g, '\u064A')
+      .replace(/[\u06A9\u06AA]/g, '\u0643')
+      .replace(/[\u06BE\u06C1\u06D5]/g, '\u0647')
+      .trim();
+    return rx.test(norm);
+  });
+
+  const segA = findSeg(/^(?:(?:ال)?خيار\s*)?[\(\)\[\]]*\s*(?:أ|ا|A)\s*[\(\)\[\]]*$/i);
+  const segB = findSeg(/^(?:(?:ال)?خيار\s*)?[\(\)\[\]]*\s*(?:ب|B)\s*[\(\)\[\]]*$/i);
+  const segC = findSeg(/^(?:(?:ال)?خيار\s*)?[\(\)\[\]]*\s*(?:ج|C)\s*[\(\)\[\]]*$/i);
+  const segD = findSeg(/^(?:(?:ال)?خيار\s*)?[\(\)\[\]]*\s*(?:د|D)\s*[\(\)\[\]]*$/i);
   const segQ = findSeg(/^(?:السؤال|الأسئلة|سؤال|Question)$/i);
 
   if (!segA || !segB || !segC || !segD) return null;
-  // RTL order check: السؤال (rightmost) > أ > ب > ج > د (leftmost)
   if (!(segA.centerX > segB.centerX && segB.centerX > segC.centerX && segC.centerX > segD.centerX)) {
     return null;
   }
@@ -241,7 +376,7 @@ async function extractPdfTextWithHighlights(buffer) {
                 }
 
                 // Track table cell vertical row bands (excluding full-page frames)
-                if (width >= 45 && width <= 280 && height >= 16 && height <= 150) {
+                if (width >= 45 && width <= 280 && height >= 14 && height <= 150) {
                   if (!cellBands.some((u) => Math.abs(u.minY - minY) < 2 && Math.abs(u.maxY - maxY) < 2)) {
                     cellBands.push({ minY, maxY });
                   }
@@ -294,7 +429,6 @@ async function extractPdfTextWithHighlights(buffer) {
 
       lines.sort((a, b) => b.y - a.y);
 
-      // Scan page lines top-to-bottom; switch into Table Mode whenever a (السؤال | أ | ب | ج | د) header appears
       let idx = 0;
       while (idx < lines.length) {
         const line = lines[idx];
@@ -303,7 +437,6 @@ async function extractPdfTextWithHighlights(buffer) {
 
         if (tableCols) {
           const headerY = line.y;
-          // Find where this table stops (next table header, unit/section banner, or page footer)
           let nextBoundaryY = -Infinity;
           let nextTableIdx = lines.length;
           for (let j = idx + 1; j < lines.length; j++) {
@@ -315,14 +448,12 @@ async function extractPdfTextWithHighlights(buffer) {
             }
           }
 
-          // Collect row bands belonging strictly to this table (below headerY and above nextBoundaryY)
           const tableRows = [];
           const candidateBands = cellBands.filter(
-            (b) => b.maxY <= headerY - 4 && b.minY >= nextBoundaryY + 2
+            (b) => b.maxY <= headerY - 3 && b.minY >= nextBoundaryY + 2
           );
 
-          // Stop candidateBands at any large vertical gap (> 22pt) which indicates a Unit header or page footer
-          let prevMinY = headerY - 8;
+          let prevMinY = headerY - 6;
           for (const b of candidateBands) {
             if (prevMinY - b.maxY > 22) break;
             tableRows.push(b);
@@ -333,7 +464,6 @@ async function extractPdfTextWithHighlights(buffer) {
             const tableMinY = tableRows[tableRows.length - 1].minY;
             const tableMaxY = tableRows[0].maxY;
 
-            // Emit each table row in clean standardized MCQ format
             for (const rowBand of tableRows) {
               const rowItems = [];
               for (let j = idx + 1; j < nextTableIdx; j++) {
@@ -366,7 +496,6 @@ async function extractPdfTextWithHighlights(buffer) {
                 extractCellText(colD),
               ];
 
-              // Check which column has a green/yellow highlight box inside this row
               let correctColIdx = -1;
               for (const r of highlightRects) {
                 const rMidY = (r.minY + r.maxY) / 2;
@@ -389,12 +518,10 @@ async function extractPdfTextWithHighlights(buffer) {
               }
             }
 
-            // Advance idx past all lines consumed by this table
             let consumedUntil = idx + 1;
             while (consumedUntil < nextTableIdx && lines[consumedUntil].y >= tableMinY - 1.5 && lines[consumedUntil].y <= tableMaxY + 1.5) {
               consumedUntil++;
             }
-            // Also skip any stray lines strictly inside table range
             while (consumedUntil < nextTableIdx && lines[consumedUntil].y >= tableMinY - 1.5) {
               consumedUntil++;
             }
@@ -403,7 +530,6 @@ async function extractPdfTextWithHighlights(buffer) {
           }
         }
 
-        // Standard (non-table) line reconstruction with X/Y highlight attachment
         const renderedSegs = segments.map((seg) => {
           let segStr = seg.text;
           const normSeg = segStr.normalize('NFKC').trim();
