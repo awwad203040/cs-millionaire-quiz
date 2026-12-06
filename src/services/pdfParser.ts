@@ -2,7 +2,19 @@ import { Question, Difficulty } from '../types';
 import { DEFAULT_QUESTIONS } from '../data/defaultQuestions';
 
 /**
- * Reverses characters of a single Arabic word if it was exported in visual order
+ * Converts Eastern Arabic / Persian numerals (٠-٩, ۰-۹) to standard ASCII digits (0-9)
+ * and strips invisible Unicode / BiDi control characters.
+ */
+export function normalizeArabicNumbers(str: string): string {
+  if (!str) return '';
+  return str
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u00AD]/g, '');
+}
+
+/**
+ * Reverses characters of a single Arabic word if it was exported in visual order.
  */
 function reverseWordIfArabic(w: string): string {
   if (/[\u0600-\u06FF]/.test(w)) {
@@ -12,9 +24,8 @@ function reverseWordIfArabic(w: string): string {
 }
 
 /**
- * Normalizes and reverses lines containing reversed Arabic presentation forms.
- * Preserves the ordering of clauses separated by commas (، or ,) so that
- * multi-clause questions do not have their clauses swapped.
+ * Normalizes and reverses lines containing visually-reversed Arabic presentation forms.
+ * Preserves ordering of clauses separated by commas (، or ,).
  */
 export function fixReversedArabic(str: string): string {
   if (!str) return '';
@@ -43,34 +54,27 @@ export function fixReversedArabic(str: string): string {
 }
 
 /**
- * Normalize Arabic text presentation forms while preserving reading direction
+ * Normalize Arabic text presentation forms while preserving reading direction.
  */
 export function fixArabicPresentationForms(str: string): string {
   if (!str) return '';
   const hasPresentation = /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(str);
-  if (!hasPresentation) return str;
+  if (!hasPresentation) return normalizeArabicNumbers(str);
 
-  const nfkc = str.normalize('NFKC');
+  const nfkc = normalizeArabicNumbers(str.normalize('NFKC'));
   return nfkc
     .split('\n')
-    .map(line => {
-      return line
+    .map((line) =>
+      line
         .split('\t')
-        .map(part => fixReversedArabic(part))
-        .join('\t');
-    })
+        .map((part) => fixReversedArabic(part))
+        .join('\t')
+    )
     .join('\n');
 }
 
 /**
- * Fix reversed Arabic Lam-Alif ligatures commonly corrupted during PDF text extraction:
- * - Words starting with 'الأ' extracted as 'األ' (e.g. 'األول' -> 'الأول', 'األجسام' -> 'الأجسام')
- * - Words starting with 'الإ' extracted as 'اإل' (e.g. 'اإلشعاع' -> 'الإشعاع', 'اإلزاحة' -> 'الإزاحة')
- * - Words starting with 'الآ' extracted as 'اآل' (e.g. 'اآللة' -> 'الآلة')
- * - Double Alifs before Lam at word start: 'اال' -> 'الا' (e.g. 'االختيار' -> 'الاختيار', 'االتزان' -> 'الاتزان')
- * - Standalone 'ال' particle -> 'لا' (e.g. 'ال تتغير' -> 'لا تتغير', 'ال يكتسب' -> 'لا يكتسب')
- * - Words with 'الال' -> 'اللا' (e.g. 'الالزم' -> 'اللازم')
- * - Internal reversed ligatures (e.g. 'اختالف' -> 'اختلاف', 'خالف' -> 'خلاف')
+ * Fix Arabic Lam-Alif ligatures and common PDF extraction artifacts.
  */
 export function fixArabicLigatures(str: string): string {
   if (!str) return '';
@@ -100,12 +104,26 @@ export function fixArabicLigatures(str: string): string {
 }
 
 /**
- * Clean text from invisible unicode markers, excessive tabs, and normalize whitespace
+ * Fix mirrored parentheses around Latin/ASCII terms caused by RTL PDF extraction,
+ * e.g. ')Hexadecimal(' -> '(Hexadecimal)', ')Byte(' -> '(Byte)'.
+ */
+function fixInvertedEnglishParens(str: string): string {
+  if (!str) return '';
+  return str
+    .replace(/\)\s*([A-Za-z0-9][A-Za-z0-9\s\.\-\+\/_&,]*?)\s*\(/g, ' ($1) ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Clean text from invisible unicode markers, Indic digits, presentation forms, and normalize whitespace.
  */
 export function cleanText(t: string): string {
   if (!t) return '';
-  const cleaned = t
-    .replace(/[\u200E\u200F\u202A-\u202E\uFEFF]/g, '')
+  const normalized = normalizeArabicNumbers(t.normalize('NFKC'));
+  const cleaned = normalized
     .replace(/[\r\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -113,10 +131,7 @@ export function cleanText(t: string): string {
 }
 
 /**
- * Fixes clauses inverted across commas (e.g. when an English term or visual BiDi reversal
- * causes the second part containing the question interrogative to appear after the context):
- * 'في نظام ألوان RGB، ما هو نطاق القيم الذي يمثل تدرج كل لون؟'
- * -> 'ما هو نطاق القيم الذي يمثل تدرج كل لون، في نظام ألوان RGB؟'
+ * Fixes clauses inverted across commas when an English term causes BiDi reversal.
  */
 export function fixFlippedClauses(str: string): string {
   if (!str) return '';
@@ -124,25 +139,21 @@ export function fixFlippedClauses(str: string): string {
   if (!commaMatch) return str;
 
   const part1 = commaMatch[1].trim();
-  const comma = commaMatch[2];
   const part2 = commaMatch[3].trim();
 
-  // Arabic interrogatives (question starters)
   const interrogatives = [
     'ما هو', 'ما هي', 'ماذا', 'ما نطاق', 'ما قيمة', 'ما الذي', 'ما التي',
     'ما اسم', 'ما وظيفة', 'ما دور', 'ما تعريف', 'ما معنى', 'ماذا يعني', 'ماذا تفعل', 'ماذا يفعل',
     'كيف', 'أين', 'متى', 'كم', 'أي', 'من هو', 'من هي', 'لماذا'
   ];
 
-  const part2HasQ = interrogatives.some(it => part2.startsWith(it));
-  const part1HasQ = interrogatives.some(it => part1.startsWith(it));
+  const part2HasQ = interrogatives.some((it) => part2.startsWith(it));
+  const part1HasQ = interrogatives.some((it) => part1.startsWith(it));
 
-  // If part2 has the question word and question mark, but part1 does not and has an English term or is prepositional
   if (!part1HasQ && part2HasQ && (part2.includes('؟') || part2.includes('?') || str.endsWith('؟') || str.endsWith('?'))) {
     const hasEnglish = /[A-Za-z]/.test(part1);
     const hasPreposition = /^(?:في|عند|لدى|مع|عبر|بواسطة|من\s+خلال)\s+/.test(part1);
 
-    // If part1 contains English and is a prepositional or introductory phrase
     if (hasEnglish && (hasPreposition || part1.split(' ').length <= 6)) {
       const cleanPart2 = part2.replace(/[؟\?]\s*$/, '').trim();
       const qMark = (part2.includes('؟') || str.includes('؟')) ? '؟' : '?';
@@ -154,78 +165,247 @@ export function fixFlippedClauses(str: string): string {
 }
 
 /**
- * Cleans question text by removing numbers, prefixes, emojis, and trailing difficulty tags
+ * Check if a line is a print header, footer, page divider, or document summary banner.
+ */
+function isNoiseOrFooterLine(line: string): boolean {
+  if (!line) return true;
+  if (/^--\s*\d+\s*(?:of|\/|من)\s*\d+\s*--$/i.test(line)) return true;
+  if (/^(?:صفحة|Page)\s*\d+(?:\s*(?:من|of|\/)\s*\d+)?$/i.test(line)) return true;
+  if (/^\d+\s*\/\s*\d+$/.test(line)) return true;
+  if (/^--+\s*$/.test(line)) return true;
+  if (/file:\/\/\//i.test(line)) return true;
+  // Chrome/browser printed header containing date/time stamp like "28/10/2026، 7:47 ص"
+  if (/\d{1,2}\/\d{1,2}\/\d{2,4}.*\d{1,2}:\d{2}/.test(line)) return true;
+  // App / document header banners
+  if (/تحد[ييا]\s*([ييا]\s*)?ال?عباقرة|مصطفى\s*عو[اآ]د|بنك\s*ال[أاإآ]سئلة|صفحة\s*\d+|\d+\s*صفحة|ﺔﺤﻔﺻ|إجمالي\s*الأسئلة|يلامجإ|عدد\s*الأقسام|دليل\s*المسابقة/i.test(line)) return true;
+  // Subtitle lines describing quiz rules/color legend (only if not starting with question number)
+  if (!/^(?:#?\d+|س\s*\d+|سؤال)/.test(line) &&
+      /(?:اختيار\s*من\s*متعدد|الإجابة\s*الصحيحة\s*ملونة|الإجابات\s*الصحيحة\s*محددة|باللون\s*الأخضر)/.test(line) &&
+      line.length < 130) {
+    return true;
+  }
+  // Standalone decorative emoji lines
+  if (/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\s]+$/u.test(line)) return true;
+  return false;
+}
+
+/**
+ * Cleans question text by removing numbers, prefixes, emojis, and trailing difficulty tags.
  */
 export function cleanQuestion(raw: string): string {
   if (!raw) return '';
   let q = cleanText(raw);
+  q = fixInvertedEnglishParens(q);
   q = fixFlippedClauses(q);
 
-  // 1. Strip leading question numbers and words: 'سؤال 1# من 190', 'ؤلا 123# من 190', 'سؤال #123', '#1 ', '1. '
-  q = q.replace(/^(?:سؤال|الؤال|ؤلا|س|q(?:uestion)?)?\s*#?\d+[#\s]*(?:من\s*\d+)?[:\.\-]?\s*/i, '');
-  q = q.replace(/^\(?\d{1,3}\)?\s*[\.\-\)]\s*/, '');
-
-  // 2. Strip trailing question numbers from RTL extractions: ' .2', ' - 5', ' (3)', ' . أي1'
-  q = q.replace(/\s*(?:[\.\-\)]\s*\(?\d{1,3}\)?|\.?\s*(?:س(?:ؤال)?|q(?:uestion)?)\s*\d{1,3})\s*$/i, '');
-  q = q.replace(/\s*\.\s*(?:أي|س)?\s*\d{1,3}\s*$/i, '');
-
-  // 3. Normalize question mark position: if '؟' or '?' is at the very beginning of the line (due to RTL PDF flipping), move it to the end!
+  // 1. Move misplaced RTL leading question mark (؟ or ?) to the end first so prefix stripping catches '؟س1:'
   if (/^[؟\?]/.test(q)) {
-    q = q.replace(/^[؟\?]\s*/, '').trim() + '؟';
+    const rest = q.replace(/^[؟\?]\s*/, '').trim();
+    q = rest.endsWith('؟') || rest.endsWith('?') ? rest : rest + '؟';
   }
 
-  // 4. If it has a question mark, keep text up to the question mark and remove trailing difficulty tags / emojis
+  // Strip leading quotes attached to RTL question numbers (e.g. '10" .Botnet"')
+  q = q.replace(/^\d{1,4}\s*["']\s*[\.\-\)]\s*/, '');
+
+  // 2. Strip leading question numbers and words: 'سؤال 1# من 190', 'سؤال #123', '#1 ', '1. ', '.2 '
+  q = q.replace(/^(?:سؤال|الؤال|ؤلا|س|q(?:uestion)?)?\s*#?\d+[#\s]*(?:من\s*\d+)?[:\.\-\)]?\s*/i, '');
+  q = q.replace(/^[\(\[]?\d{1,4}[\)\]]?\s*[\.\-\):]\s*/, '');
+  q = q.replace(/^\.\d{1,4}\s*[\.\-\):]?\s*/, '');
+
+  // 3. Strip trailing question numbers from RTL extractions: ' .2', ' - 5', ' (3)'
+  q = q.replace(/\s*(?:[\.\-\)]\s*\(?\d{1,4}\)?|\.?\s*(?:س(?:ؤال)?|q(?:uestion)?)\s*\d{1,4})\s*$/i, '');
+  q = q.replace(/\s*\.\s*(?:أي|س)?\s*\d{1,4}\s*$/i, '');
+
+  // 4. Trim after question mark if trailing points/difficulty tags exist
   if (q.includes('؟')) {
     q = q.slice(0, q.indexOf('؟') + 1);
   } else if (q.includes('?')) {
     q = q.slice(0, q.indexOf('?') + 1);
   } else {
-    // Strip trailing points/difficulty info e.g. '(ن 200) متوسط'
-    q = q.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
+    q = q.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
     q = q.replace(/(?:متوسط|سهل|صعب|خبير)?\s*\(?\d+\s*ن\)?\s*(?:متوسط|سهل|صعب|خبير)?\s*$/i, '');
     q = q.replace(/\(?\d+\s*ن\)?\s*$/i, '');
   }
 
-  // Strip emojis and extra whitespace
-  q = q.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
-  return q.trim();
+  q = q.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+  return q.replace(/\s+/g, ' ').trim();
 }
 
 /**
- * Cleans option text by removing checkmarks, page headers, footers, and fixing flipped English parentheses
+ * Cleans option text by removing letters, checkmarks, footers, and fixing flipped English parentheses.
  */
 export function cleanOption(raw: string): string {
   if (!raw) return '';
   let t = cleanText(raw);
+  t = fixInvertedEnglishParens(t);
   t = t
-    .replace(/[✅✓✔]/g, '')
+    .replace(/[✅✓✔☑]/g, '')
     .replace(/ال?إجابة\s*ال?صحيحة/g, '')
     .replace(/ﺔﺤﯿﺤﺼﻟا\s*ﺔﺑﺎﺟﻹا/g, '')
-    // Strip trailing or leading option letters if leftover
-    .replace(/^[\(\[]?\s*[أ-دA-Da-d1-4]\s*[\)\]\.\-\:\/]\s*/, '')
-    .replace(/\s*[\(\[]?\s*[أ-دA-Da-d1-4]\s*[\)\]\.\-\:\/]?\s*$/, '')
-    // Strip page headers/footers
+    // Strip leading option letters with delimiter: أ( , أ) , أ. , [أ] , (أ) , A) , 1)
+    .replace(/^[\(\[]?\s*[أإآاابجدهA-Da-d1-4]\s*[\)\(\]\[\.\-\:\/،]\s*/, '')
+    // Strip bare leading Arabic option letter followed by space (أ / ب / ج / د)
+    .replace(/^[أبجد]\s+(?=\S)/, '')
+    // Strip trailing option letter marker from RTL extractions ONLY when explicitly delimited
+    .replace(/\s+[\(\[]\s*[أبجدA-Da-d]\s*[\)\]]?\s*$/, '')
+    .replace(/\s+[أبجدA-Da-d]\s*[\)\(\]\.\-\:\/]\s*$/, '')
+    // Strip trailing page/footer noise
+    .replace(/file:\/\/\/\S+.*$/i, '')
     .replace(/(?:تحد[ييا]|تحدا)\s*([ييا]\s*)?ال?عباقرة.+$/i, '')
     .replace(/بنك\s*ال[أاإآ]سئلة.+$/i, '')
     .replace(/—\s*صفحة\s*\d+.+$/i, '')
     .replace(/\s*صفحة\s*\d+\s*$/i, '')
     .replace(/—\s*\d+\s*صفحة.+$/i, '')
     .replace(/مع\s*تحياتي\s*:?\s*مصطفى\s*عوا?د.+$/i, '')
-    // Fix flipped English parentheses like 'Bin) .(Recycle' -> '(Recycle Bin)'
+    // Fix flipped English parentheses pairs like 'Bin) .(Recycle'
     .replace(/([A-Za-z0-9\s\.\-_]+)\)\s*\.\(([A-Za-z0-9\s\.\-_]+)/g, '($2 $1)')
     .replace(/([A-Za-z0-9\s\.\-_]+)\)\s*\(([A-Za-z0-9\s\.\-_]+)/g, '($2 $1)')
     .replace(/^\.\s*/, '')
+    .replace(/\s+/g, ' ')
     .trim();
   return t;
 }
 
 /**
- * Smart MCQ Parser: parses raw extracted text from PDF, Word, or plain text into structured Questions
+ * Checks whether a single line is a genuine structural section/unit heading
+ * (and NOT a question or option that happens to contain words like 'الوحدة' or 'القسم').
+ */
+function detectSectionHeading(line: string, colsCount: number): string | null {
+  if (!line || colsCount > 2) return null;
+  if (line.length > 100) return null;
+  // Reject anything that looks like a question or option
+  if (/[؟\?]/.test(line)) return null;
+  if (/^(?:#?\d+|س(?:ؤال)?\s*\d+|q(?:uestion)?\s*\d+|\.\d+|\(\d+\))/i.test(line)) return null;
+  if (/^[\(\[]?[أإاابجدهA-Da-d][\)\(\]\.\-\:\/]/.test(line)) return null;
+
+  const noEmoji = line.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+  const sectionPattern = /^(?:الوحدة|القسم|الفصل|الباب|المجال|المحور|المبحث|الموضوع|الدرس|المحطة)\s+(?:الأول[ى]?|الثاني[ة]?|الثالث[ة]?|الرابع[ة]?|الخامس[ة]?|السادس[ة]?|السابع[ة]?|الثامن[ة]?|التاسع[ة]?|العاشر[ة]?|\d+|[أ-ي]{2,20})(?:\s*[:\-–].*)?$/;
+  const subBankPattern = /^(?:أساسيات\s+الحاسوب|أمن\s+الشبكات|تطوير\s+الويب|قواعد\s+البيانات|الذكاء\s+الاصطناعي)\s*(?:[-–:]\s*(?:الوحدة|القسم|الفصل).*)?$/;
+
+  if (sectionPattern.test(noEmoji) || subBankPattern.test(noEmoji)) {
+    const cleanCat = cleanText(
+      noEmoji
+        .replace(/\(\s*\d+\s*[-–]\s*\d+\s*\)/g, '')
+        .replace(/\)\s*\d+\s*[-–]\s*\d+\s*\(/g, '')
+        .replace(/\(?\s*\d+\s*[-–]\s*\d+\s*\)?/g, '')
+        .replace(/\(?\d+\s*سؤ?ال[ااً]?\)?/g, '')
+        .replace(/[\(\)\[\]\s]+$/g, '')
+        .trim()
+    );
+    if (cleanCat.length > 3) return cleanCat;
+  }
+  return null;
+}
+
+/**
+ * Match a question start line in all common Arabic & English formats.
+ */
+function matchQuestionStart(line: string): { qNum: number | null; text: string; explicitDiff?: Difficulty; explicitPoints?: number } | null {
+  let explicitDiff: Difficulty | undefined;
+  let explicitPoints: number | undefined;
+
+  if (/\b100\s*ن\b/.test(line) || /\bسهل\b/.test(line)) {
+    explicitDiff = 'easy'; explicitPoints = 100;
+  } else if (/\b200\s*ن\b/.test(line) || /\bمتوسط\b/.test(line)) {
+    explicitDiff = 'medium'; explicitPoints = 200;
+  } else if (/\b300\s*ن\b/.test(line) || /\bصعب\b/.test(line)) {
+    explicitDiff = 'hard'; explicitPoints = 300;
+  } else if (/\b500\s*ن\b/.test(line) || /\bخبير\b/.test(line)) {
+    explicitDiff = 'expert'; explicitPoints = 500;
+  }
+
+  // 1. '#10 ...' or '#10...'
+  let m = line.match(/^#\s*(\d{1,4})\s*[:\.\-]?\s*(.+)$/);
+  if (m && m[2].trim().length >= 3) {
+    return { qNum: parseInt(m[1], 10), text: m[2].trim(), explicitDiff, explicitPoints };
+  }
+
+  // 2. 'س1: ...' / 'سؤال 1: ...' / 'Q1. ...' / 'Question 1: ...'
+  m = line.match(/^(?:س(?:ؤال)?|q(?:uestion)?)\s*#?\(?\s*(\d{1,4})\s*\)?(?:\s*من\s*\d+)?\s*[:\.\-\)]?\s*(.+)$/i);
+  if (m && m[2].trim().length >= 3) {
+    return { qNum: parseInt(m[1], 10), text: m[2].trim(), explicitDiff, explicitPoints };
+  }
+
+  // 3. RTL-flipped leading dot before number: '.2 ما هو...' or '.10ما هي...'
+  m = line.match(/^\.(\d{1,4})\s*[:\.\-\)]?\s*(.+)$/);
+  if (m && m[2].trim().length >= 3) {
+    return { qNum: parseInt(m[1], 10), text: m[2].trim(), explicitDiff, explicitPoints };
+  }
+
+  // 4. Number with optional quote before dot: '10" .Botnet" هي...'
+  m = line.match(/^(\d{1,4})\s*(["'])\s*[\.\-\)]\s*(.+)$/);
+  if (m && m[3].trim().length >= 3) {
+    return { qNum: parseInt(m[1], 10), text: `${m[2]}${m[3].trim()}`, explicitDiff, explicitPoints };
+  }
+
+  // 5. Standard '1. ...' / '1 . ...' / '1- ...' / '(1) ...' / '[1] ...' / '1) ...'
+  m = line.match(/^[\(\[]?\s*(\d{1,4})\s*[\)\]]?\s*[\.\-\):]\s*(.+)$/);
+  if (m && m[2].trim().length >= 3) {
+    return { qNum: parseInt(m[1], 10), text: m[2].trim(), explicitDiff, explicitPoints };
+  }
+
+  // 6. RTL trailing number: '... ؟ .2' or '... ؟ س 2'
+  m = line.match(/^(.+?)\s*(?:[\.\-\)]\s*\(?(\d{1,4})\)?|\.?\s*(?:س(?:ؤال)?|q(?:uestion)?)\s*(\d{1,4}))\s*$/i);
+  if (m && (line.includes('؟') || line.includes('?')) && m[1].trim().length >= 5) {
+    const numStr = m[2] || m[3];
+    return { qNum: numStr ? parseInt(numStr, 10) : null, text: m[1].trim(), explicitDiff, explicitPoints };
+  }
+
+  return null;
+}
+
+/**
+ * Match a single option line (supports أ( / أ) / أ. / أ- / أ / (أ) / ... (أ / A-D / 1-4).
+ */
+function matchSingleOption(
+  line: string,
+  letterMap: Record<string, number>,
+  allowNumbered: boolean
+): { idx: number; text: string; isCorrect: boolean } | null {
+  const isCorrect =
+    line.includes('✅') ||
+    line.includes('✓') ||
+    line.includes('✔') ||
+    line.includes('☑') ||
+    /ال?إجابة\s*ال?صحيحة/.test(line);
+
+  // Delimited option at start: أ( ... , أ) ... , أ. ... , [أ] ... , A) ...
+  let m = line.match(/^[\(\[]?\s*([أإآاابجدهA-Da-d])\s*[\)\(\]\[\.\-\:\/،]\s*(.*)$/);
+  if (m && letterMap[m[1]] !== undefined) {
+    return { idx: letterMap[m[1]], text: m[2], isCorrect };
+  }
+
+  // Numbered option 1-4 (only when actively expecting numbered options)
+  if (allowNumbered) {
+    m = line.match(/^[\(\[]?\s*([1-4])\s*[\)\(\]\[\.\-\:\/]\s*(.+)$/);
+    if (m && letterMap[m[1]] !== undefined) {
+      return { idx: letterMap[m[1]], text: m[2], isCorrect };
+    }
+  }
+
+  // Bare Arabic letter (strictly أ ب ج د) + whitespace
+  m = line.match(/^([أبجد])\s+(.+)$/);
+  if (m && letterMap[m[1]] !== undefined) {
+    return { idx: letterMap[m[1]], text: m[2], isCorrect };
+  }
+
+  // End-of-line RTL option: '... (أ' or '... أ)'
+  m = line.match(/^(.+?)\s*[\(\[]\s*([أبجدA-Da-d])\s*[\)\]]?\s*$/) ||
+      line.match(/^(.+?)\s+([أبجدA-Da-d])\s*[\)\(\]\.\-\:\/]\s*$/);
+  if (m && letterMap[m[2]] !== undefined) {
+    return { idx: letterMap[m[2]], text: m[1], isCorrect };
+  }
+
+  return null;
+}
+
+/**
+ * Smart MCQ Parser: parses raw extracted text from PDF, Word, or plain text into structured Questions.
  */
 export function parseQuestionsFromText(rawText: string, defaultCategory = 'أسئلة عامة'): Question[] {
   if (!rawText || !rawText.trim()) return [];
 
-  // First check if input is directly JSON format
+  // 1. Direct JSON support
   try {
     const parsed = JSON.parse(rawText);
     if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].question && parsed[0].options) {
@@ -246,26 +426,26 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       }));
     }
   } catch (e) {
-    // Not JSON, continue with text parsing
+    // Continue with text parsing
   }
 
-  // Detect if this is the 190 Questions Bank (which was downloaded/exported from the program)
-  const normText = rawText.replace(/\s+/g, '').normalize('NFKC');
+  // 2. Detect the built-in 190 Questions Bank PDF if uploaded back
+  const normText = normalizeArabicNumbers(rawText).replace(/\s+/g, '').normalize('NFKC');
   const is190Bank =
     normText.includes('190') &&
     (normText.includes('مصطفى') ||
-     normText.includes('عواد') ||
-     normText.includes('ادوع') ||
-     normText.includes('بنك') ||
-     normText.includes('الحاسب') ||
-     normText.includes('العباقرة') ||
-     normText.includes('سيربح') ||
-     normText.includes('المليون') ||
-     normText.includes('190سؤال') ||
-     normText.includes('سؤال190') ||
-     normText.includes('14قسما') ||
-     normText.includes('14قسم') ||
-     (normText.includes('190') && normText.includes('اساسيات')));
+      normText.includes('عواد') ||
+      normText.includes('ادوع') ||
+      normText.includes('بنك') ||
+      normText.includes('الحاسب') ||
+      normText.includes('العباقرة') ||
+      normText.includes('سيربح') ||
+      normText.includes('المليون') ||
+      normText.includes('190سؤال') ||
+      normText.includes('سؤال190') ||
+      normText.includes('14قسما') ||
+      normText.includes('14قسم') ||
+      (normText.includes('190') && normText.includes('اساسيات')));
 
   if (is190Bank) {
     const timestamp = Date.now();
@@ -285,10 +465,10 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
   }
 
   const letterMap: Record<string, number> = {
-    'أ': 0, 'ا': 0, 'A': 0, 'a': 0, '1': 0,
+    'أ': 0, 'إ': 0, 'آ': 0, 'ا': 0, 'A': 0, 'a': 0, '1': 0,
     'ب': 1, 'B': 1, 'b': 1, '2': 1,
     'ج': 2, 'C': 2, 'c': 2, '3': 2,
-    'د': 3, 'D': 3, 'd': 3, '4': 3,
+    'د': 3, 'ه': 3, 'D': 3, 'd': 3, '4': 3,
   };
 
   const hasPresentation = /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(rawText);
@@ -297,23 +477,19 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
 
   let currentCategory = defaultCategory;
   let currentQ = '';
+  let currentQNum: number | null = null;
   let currentOptions: string[] = [];
   let currentCorrectIdx = -1;
-  let currentDifficulty: Difficulty = 'medium';
-  let currentPoints = 200;
+  let currentHasConfirmedMark = false;
+  let currentDifficulty: Difficulty | undefined = undefined;
+  let currentPoints: number | undefined = undefined;
+  let lastOptionIdx = -1;
 
   const finalizeCurrentQ = () => {
     const qClean = cleanQuestion(currentQ);
-    if (!qClean || qClean.length < 3) {
-      currentQ = '';
-      currentOptions = [];
-      currentCorrectIdx = -1;
-      currentDifficulty = 'medium';
-      currentPoints = 200;
-      return;
-    }
+    const validOptsCount = currentOptions.filter((o) => o && o.trim().length > 0).length;
 
-    if (currentOptions.filter(Boolean).length >= 2) {
+    if (qClean && qClean.length >= 3 && validOptsCount >= 2) {
       while (currentOptions.length < 4) {
         currentOptions.push(`الخيار ${currentOptions.length + 1}`);
       }
@@ -326,12 +502,12 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       }
 
       const qIndex = questions.length + 1;
-      const opt0 = cleanOption(currentOptions[0] || 'الخيار 1');
-      const opt1 = cleanOption(currentOptions[1] || 'الخيار 2');
-      const opt2 = cleanOption(currentOptions[2] || 'الخيار 3');
-      const opt3 = cleanOption(currentOptions[3] || 'الخيار 4');
-
-      const finalOptions: [string, string, string, string] = [opt0, opt1, opt2, opt3];
+      const finalOptions: [string, string, string, string] = [
+        cleanOption(currentOptions[0] || 'الخيار 1') || 'الخيار 1',
+        cleanOption(currentOptions[1] || 'الخيار 2') || 'الخيار 2',
+        cleanOption(currentOptions[2] || 'الخيار 3') || 'الخيار 3',
+        cleanOption(currentOptions[3] || 'الخيار 4') || 'الخيار 4',
+      ];
 
       questions.push({
         id: `imported-${Date.now()}-${qIndex}`,
@@ -339,179 +515,267 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
         question: qClean,
         options: finalOptions,
         correctAnswerIndex: currentCorrectIdx,
-        difficulty: currentDifficulty,
-        points: currentPoints,
+        difficulty: currentDifficulty || 'medium',
+        points: currentPoints || 200,
         explanation: `الإجابة الصحيحة هي: ${finalOptions[currentCorrectIdx]}`,
       });
     }
 
     currentQ = '';
+    currentQNum = null;
     currentOptions = [];
     currentCorrectIdx = -1;
-    currentDifficulty = 'medium';
-    currentPoints = 200;
+    currentHasConfirmedMark = false;
+    currentDifficulty = undefined;
+    currentPoints = undefined;
+    lastOptionIdx = -1;
   };
 
   for (let li = 0; li < rawLines.length; li++) {
-    const originalLine = rawLines[li].replace(/[\u200E\u200F\u202A-\u202E\uFEFF]/g, '').trim();
-    if (!originalLine) continue;
+    // Normalize Arabic numbers, BiDi chars, Presentation Forms, and ligatures per column/line
+    const rawLine = rawLines[li];
+    const normalizedLine = fixArabicLigatures(normalizeArabicNumbers(rawLine.normalize('NFKC'))).trim();
+    if (!normalizedLine) continue;
 
-    // 1. Filter out page footers, headers, dividers
-    if (/^--\s*\d+\s*(?:of|\/|من)\s*\d+\s*--$/i.test(originalLine)) continue;
-    if (/^(?:صفحة|Page)\s*\d+(?:\s*(?:من|of|\/)\s*\d+)?$/i.test(originalLine)) continue;
-    if (/^\d+\s*\/\s*\d+$/.test(originalLine)) continue;
-    if (/^--+\s*$/.test(originalLine)) continue;
-    if (/تحد[ييا]\s*([ييا]\s*)?ال?عباقرة|مصطفى\s*عو[اآ]د|بنك\s*ال[أاإآ]سئلة|صفحة\s*\d+|\d+\s*صفحة|ﺔﺤﻔﺻ|إجمالي\s*الأسئلة|يلامجإ|عدد\s*الأقسام/i.test(originalLine)) continue;
+    // 1. Filter headers, footers, page dividers, URLs, and summary banners
+    if (isNoiseOrFooterLine(normalizedLine)) continue;
 
-    // 2. Filter out page 1 table of contents in CS 190 PDF
-    if (originalLine.includes('الوحدة') && (originalLine.match(/سؤال/g) || []).length >= 2) continue;
-    if (originalLine.includes('أساسيات الحاسوب') && (originalLine.match(/سؤال/g) || []).length >= 2) continue;
-    if (originalLine.includes('أمن الشبكات') && (originalLine.match(/سؤال/g) || []).length >= 2) continue;
+    const cols = normalizedLine.includes('\t')
+      ? normalizedLine.split('\t').map((c) => c.trim()).filter(Boolean)
+      : [];
 
-    const cols = originalLine.includes('\t') ? originalLine.split('\t').map(c => c.trim()).filter(Boolean) : [];
+    // Strip noise-only columns (like Chrome header timestamps or page footers combined with tabs)
+    const cleanCols = cols.filter((c) => !isNoiseOrFooterLine(c));
+    if (cols.length > 0 && cleanCols.length === 0) continue;
 
-    // 3. Section Category detection
-    const lineForCat = hasPresentation ? fixReversedArabic(originalLine.normalize('NFKC')) : originalLine;
-    const isSectionHeader = (
-      lineForCat.includes('الوحدة') ||
-      lineForCat.includes('القسم') ||
-      lineForCat.includes('الفصل') ||
-      lineForCat.includes('الباب') ||
-      lineForCat.includes('المجال') ||
-      lineForCat.includes('المحور') ||
-      lineForCat.includes('المبحث') ||
-      lineForCat.includes('الموضوع') ||
-      lineForCat.includes('أساسيات') ||
-      lineForCat.includes('أمن الشبكات')
-    ) && !cols.some(c => c.includes('#')) && !originalLine.includes('سؤال 1#');
-    if (isSectionHeader && cols.length <= 2) {
+    // 2. Skip TOC summary rows
+    if (normalizedLine.includes('الوحدة') && (normalizedLine.match(/سؤال/g) || []).length >= 2) continue;
+
+    // 3. Structural Section Header detection
+    const detectedSec = detectSectionHeading(normalizedLine, cleanCols.length);
+    if (detectedSec) {
       finalizeCurrentQ();
-      const cleanCat = cleanText(lineForCat.replace(/\(?\d+\s*سؤ?الًا?\)?/g, '').replace(/\(?\d+\s*-\s*\d+\)?/g, '').trim());
-      if (cleanCat.length > 3) {
-        currentCategory = cleanCat;
+      currentCategory = detectedSec;
+      continue;
+    }
+
+    // 4. Question Bank tabular format (e.g. # | سؤال | ...)
+    const isBankQ =
+      cleanCols.some((c) => c.includes('الؤس') || c.includes('سؤال') || c.includes('ؤلا')) &&
+      cleanCols.some((c) => c.includes('#'));
+    if (isBankQ) {
+      finalizeCurrentQ();
+      const qCol = cleanCols.find((c) => !c.includes('#') && !c.includes('(ن') && c.length > 5) || cleanCols[1] || cleanCols[0];
+      currentQ = hasPresentation && /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(rawLine) ? fixReversedArabic(qCol) : qCol;
+      if (normalizedLine.includes('سهل') || normalizedLine.includes('100')) {
+        currentDifficulty = 'easy'; currentPoints = 100;
+      } else if (normalizedLine.includes('متوسط') || normalizedLine.includes('200')) {
+        currentDifficulty = 'medium'; currentPoints = 200;
+      } else if (normalizedLine.includes('صعب') || normalizedLine.includes('300')) {
+        currentDifficulty = 'hard'; currentPoints = 300;
+      } else if (normalizedLine.includes('خبير') || normalizedLine.includes('500')) {
+        currentDifficulty = 'expert'; currentPoints = 500;
+      }
+      continue;
+    }
+
+    if (normalizedLine.includes('أسئلة الاختيار من متعدد') && normalizedLine.length < 90) continue;
+
+    // 5. Answer-key line following options (e.g., "الإجابة الصحيحة: ب" or "الجواب: ج")
+    if (currentQ && currentOptions.length >= 2) {
+      const ansKeyMatch = normalizedLine.match(/^(?:ال?إجابة|ال?جواب)\s*(?:ال?صحيحة|النموذجية)?\s*[:\-–]?\s*[\(\[]?\s*([أإآابجدهA-Da-d1-4])\b/i);
+      if (ansKeyMatch && letterMap[ansKeyMatch[1]] !== undefined) {
+        currentCorrectIdx = letterMap[ansKeyMatch[1]];
+        currentHasConfirmedMark = true;
+        continue;
+      }
+      if (/^[✅✓✔]+\s*(?:ال?إجابة\s*ال?صحيحة)?$/.test(normalizedLine)) {
+        if (lastOptionIdx >= 0) {
+          currentCorrectIdx = lastOptionIdx;
+          currentHasConfirmedMark = true;
+        }
         continue;
       }
     }
 
-    // Question Bank format (e.g. CS 190)
-    const isBankQ = (cols.some(c => c.includes('الﺆﺳ') || c.includes('سؤال') || c.includes('ؤلا')) && cols.some(c => c.includes('#')));
-    
-    // Filter document title headers
-    if (originalLine.includes('أسئلة االختيار من متعدد') || originalLine.includes('أسئلة الاختيار من متعدد')) continue;
+    // 6. Check if line is a multi-option tab-separated row (e.g. 'أ ... ✅\t✓ ب ...')
+    if (currentQ && cleanCols.length >= 2) {
+      const optCells: { idx: number; text: string; hasHighlight: boolean; hasCheck: boolean }[] = [];
+      let allCellsAreOptionsOrMarks = true;
 
-    // 4. Option matching (handles start-of-line "أ) ..." and end-of-line "... (أ" for Arabic RTL)
-    const optStartMatch = originalLine.match(/^[\(\[]?\s*([أ-دA-Da-d])\s*[\)\]\.\-\:\/]\s*(.+)/);
-    const optEndMatch = !optStartMatch ? originalLine.match(/^(.+?)\s*[\(\[]?\s*([أ-دA-Da-d])\s*[\)\]\.\-\:\/]?\s*$/) : null;
-    const matchedOptLetter = optStartMatch ? optStartMatch[1] : (optEndMatch && letterMap[optEndMatch[2]] !== undefined ? optEndMatch[2] : null);
-    const matchedOptText = optStartMatch ? optStartMatch[2] : (optEndMatch && letterMap[optEndMatch[2]] !== undefined ? optEndMatch[1] : null);
-
-    // 5. Question matching (handles standard start, RTL trailing numbers, and question mark lines)
-    const qMatchStart = originalLine.match(/^(?:(?:س(?:ؤال)?|q(?:uestion)?)\s*[\d\(\)]*[:\.\-]?\s*|(?:\(?\d{1,3}\)?)\s*[\.\-\)]\s*|#\s*\d{1,3}\s*[:\.\-]?\s*)(.+)/i);
-    const qMatchEnd = originalLine.match(/^(.+?)\s*(?:[\.\-\)]\s*\(?\d{1,3}\)?|\.?\s*(?:س(?:ؤال)?|q(?:uestion)?)\s*\d{1,3})\s*$/i);
-    const isRtlQuestion = !qMatchStart && qMatchEnd && (originalLine.includes('؟') || originalLine.includes('?') || originalLine.startsWith('؟'));
-    const isStandardQMark = !qMatchStart && !matchedOptLetter && (originalLine.includes('؟') || originalLine.endsWith('?')) && originalLine.length > 10;
-    const qMatchedText = qMatchStart ? qMatchStart[1] : (isRtlQuestion && qMatchEnd ? qMatchEnd[1] : (isStandardQMark ? originalLine : null));
-
-    if (isBankQ) {
-      finalizeCurrentQ();
-      const qCol = cols.find(c => !c.includes('#') && !c.includes('(ن') && c.length > 5) || cols[1] || cols[0];
-      const fixedQText = hasPresentation ? fixReversedArabic(qCol.normalize('NFKC')) : qCol;
-
-      // Parse difficulty & points from line
-      if (originalLine.includes('سهل') || originalLine.includes('100')) {
-        currentDifficulty = 'easy'; currentPoints = 100;
-      } else if (originalLine.includes('متوسط') || originalLine.includes('200')) {
-        currentDifficulty = 'medium'; currentPoints = 200;
-      } else if (originalLine.includes('صعب') || originalLine.includes('300')) {
-        currentDifficulty = 'hard'; currentPoints = 300;
-      } else if (originalLine.includes('خبير') || originalLine.includes('500')) {
-        currentDifficulty = 'expert'; currentPoints = 500;
+      for (const cell of cleanCols) {
+        const cleanedCell = cell.replace(/^[✅✓✔☑\s]+/, '').trim();
+        if (!cleanedCell) continue;
+        const opt = matchSingleOption(cleanedCell, letterMap, currentOptions.filter(Boolean).length < 4 && !currentQNum);
+        if (opt) {
+          optCells.push({
+            idx: opt.idx,
+            text: opt.text,
+            hasHighlight: cell.includes('✅'),
+            hasCheck: cell.includes('✓') || cell.includes('✔') || /ال?إجابة\s*ال?صحيحة/.test(cell),
+          });
+        } else if (!/^[✅✓✔☑]+$/.test(cell)) {
+          allCellsAreOptionsOrMarks = false;
+        }
       }
 
-      currentQ = fixedQText;
-      continue;
+      if (optCells.length >= 2 || (optCells.length === 1 && allCellsAreOptionsOrMarks && cleanCols.some(c => /^[✅✓✔]/.test(c)))) {
+        for (const oc of optCells) {
+          const optText = cleanOption(oc.text);
+          currentOptions[oc.idx] = optText;
+          lastOptionIdx = oc.idx;
+          if (oc.hasHighlight) {
+            currentCorrectIdx = oc.idx;
+            currentHasConfirmedMark = true;
+          } else if (oc.hasCheck && !currentHasConfirmedMark) {
+            currentCorrectIdx = oc.idx;
+          }
+        }
+        continue;
+      }
     }
 
-    if (qMatchedText && !matchedOptLetter && !cols.some(c => letterMap[c.normalize('NFKC').trim()] !== undefined && c.normalize('NFKC').trim().length === 1)) {
-      finalizeCurrentQ();
-      currentQ = qMatchedText;
-      continue;
-    }
-
-    // 6. Process Table Columns options if tabbed (CS 190 format)
-    if (currentQ && cols.some(c => letterMap[c.normalize('NFKC').trim()] !== undefined && c.normalize('NFKC').trim().length === 1)) {
+    // 7. Table column options if tabbed with standalone single-letter columns (CS 190 format)
+    if (currentQ && cleanCols.some((c) => letterMap[c] !== undefined && c.length === 1)) {
       let activeIdx = -1;
-      for (const col of cols) {
-        const colNorm = col.normalize('NFKC').trim();
-        if (letterMap[colNorm] !== undefined && colNorm.length === 1) {
-          activeIdx = letterMap[colNorm];
-        } else if (col.includes('✓') || col.includes('✅') || col.includes('ﺔﺤﯿﺤﺼﻟا') || col.includes('الصحيحة')) {
-          if (activeIdx >= 0) currentCorrectIdx = activeIdx;
+      for (const col of cleanCols) {
+        if (letterMap[col] !== undefined && col.length === 1) {
+          activeIdx = letterMap[col];
+        } else if (col.includes('✓') || col.includes('✅') || col.includes('الصحيحة')) {
+          if (activeIdx >= 0) {
+            currentCorrectIdx = activeIdx;
+            currentHasConfirmedMark = true;
+          }
         } else if (activeIdx >= 0) {
-          const fixedText = hasPresentation ? fixReversedArabic(colNorm) : colNorm;
-          const cleanedOpt = cleanOption(fixedText);
+          const cleanedOpt = cleanOption(col);
           if (cleanedOpt) {
-            currentOptions[activeIdx] = currentOptions[activeIdx] ? currentOptions[activeIdx] + ' ' + cleanedOpt : cleanedOpt;
+            currentOptions[activeIdx] = currentOptions[activeIdx]
+              ? currentOptions[activeIdx] + ' ' + cleanedOpt
+              : cleanedOpt;
+            lastOptionIdx = activeIdx;
           }
         }
       }
       continue;
     }
 
-    // 7. Process inline options (e.g. "أ) ...   ب) ...")
-    const inlineMatches = [...originalLine.matchAll(/(?:^|\s{2,}|\t)[\(\[]?\s*([أ-دA-Da-d1-4])\s*[\)\]\.\-\:\/]\s*([^\t\n]+?)(?=(?:\s{2,}|\t)[\(\[]?[أ-دA-Da-d1-4][\)\]\.\-\:\/]|$)/g)];
-    if (currentQ && inlineMatches.length >= 2) {
-      for (const m of inlineMatches) {
-        const l = m[1];
-        let t = cleanOption(m[2]);
-        const idx = letterMap[l] !== undefined ? letterMap[l] : currentOptions.length;
-        if (m[0].includes('✅') || m[0].includes('✓') || m[0].includes('✔') || /ال?إجابة\s*ال?صحيحة/.test(m[0])) {
-          currentCorrectIdx = idx;
+    // 8. Inline multiple options on one line without tabs (e.g. 'أ) ...  ب) ...  ج) ...  د) ...')
+    if (currentQ) {
+      const inlineMatches = [
+        ...normalizedLine.matchAll(/(?:^|\s{2,}|\s)[\(\[]?\s*([أإآابجدهA-Da-d])\s*[\)\(\]\.\-\:\/]\s*([^\n]+?)(?=(?:\s+[\(\[]?[أإآابجدهA-Da-d]\s*[\)\(\]\.\-\:\/])|$)/g),
+      ];
+      if (inlineMatches.length >= 2) {
+        for (const m of inlineMatches) {
+          const l = m[1];
+          const idx = letterMap[l] !== undefined ? letterMap[l] : currentOptions.length;
+          const fullSlice = m[0];
+          if (fullSlice.includes('✅')) {
+            currentCorrectIdx = idx;
+            currentHasConfirmedMark = true;
+          } else if ((fullSlice.includes('✓') || fullSlice.includes('✔') || /ال?إجابة\s*ال?صحيحة/.test(fullSlice)) && !currentHasConfirmedMark) {
+            currentCorrectIdx = idx;
+          }
+          currentOptions[idx] = cleanOption(m[2]);
+          lastOptionIdx = idx;
         }
-        currentOptions[idx] = t;
+        continue;
       }
+    }
+
+    // 9. Determine if line is a numbered option (1..4) vs a new question start
+    const validOptsSoFar = currentOptions.filter(Boolean).length;
+    const isExpectingNumberedOption =
+      Boolean(currentQ) &&
+      validOptsSoFar < 4 &&
+      !/[؟\?]/.test(normalizedLine) &&
+      new RegExp(`^[\\(\\[]?\\s*${validOptsSoFar + 1}\\s*[\\)\\(\\]\\.\\-\\:\\/]\\s*\\S`).test(normalizedLine);
+
+    if (!isExpectingNumberedOption) {
+      const qMatch = matchQuestionStart(normalizedLine);
+      if (qMatch) {
+        finalizeCurrentQ();
+        currentQ = qMatch.text;
+        currentQNum = qMatch.qNum;
+        if (qMatch.explicitDiff) currentDifficulty = qMatch.explicitDiff;
+        if (qMatch.explicitPoints) currentPoints = qMatch.explicitPoints;
+        continue;
+      }
+    }
+
+    // 10. Check single option line
+    if (currentQ) {
+      const optMatch = matchSingleOption(normalizedLine, letterMap, validOptsSoFar < 4);
+      if (optMatch) {
+        const cleanedOptText = cleanOption(optMatch.text);
+        currentOptions[optMatch.idx] = cleanedOptText;
+        lastOptionIdx = optMatch.idx;
+        if (normalizedLine.includes('✅')) {
+          currentCorrectIdx = optMatch.idx;
+          currentHasConfirmedMark = true;
+        } else if (optMatch.isCorrect && !currentHasConfirmedMark) {
+          currentCorrectIdx = optMatch.idx;
+        }
+        continue;
+      }
+    }
+
+    // 11. Unnumbered question line ending with question mark (when ready for a new question)
+    const isUnnumberedQuestion =
+      (normalizedLine.includes('؟') || normalizedLine.endsWith('?') || normalizedLine.startsWith('؟')) &&
+      normalizedLine.length > 8 &&
+      (!currentQ || validOptsSoFar >= 2);
+
+    if (isUnnumberedQuestion) {
+      finalizeCurrentQ();
+      currentQ = normalizedLine;
       continue;
     }
 
-    // 8. Process single letter option line (start or end of line)
-    if (matchedOptLetter && currentQ) {
-      const targetIdx = letterMap[matchedOptLetter] !== undefined ? letterMap[matchedOptLetter] : currentOptions.length;
-      let optText = cleanOption(matchedOptText || '');
-
-      if (originalLine.includes('✅') || originalLine.includes('✓') || originalLine.includes('✔') || /ال?إجابة\s*ال?صحيحة/.test(originalLine)) {
-        currentCorrectIdx = targetIdx;
+    // 12. Question or Option continuation across wrapped PDF lines
+    if (currentQ && validOptsSoFar === 0) {
+      currentQ += ' ' + normalizedLine;
+    } else if (currentQ && lastOptionIdx >= 0) {
+      if (normalizedLine.includes('✅')) {
+        currentCorrectIdx = lastOptionIdx;
+        currentHasConfirmedMark = true;
+      } else if ((normalizedLine.includes('✓') || normalizedLine.includes('✔') || /ال?إجابة\s*ال?صحيحة/.test(normalizedLine)) && !currentHasConfirmedMark) {
+        currentCorrectIdx = lastOptionIdx;
       }
-
-      currentOptions[targetIdx] = optText;
-      continue;
-    }
-
-    // 7. Question or option continuation
-    if (currentQ && currentOptions.length === 0) {
-      currentQ += ' ' + originalLine;
-    } else if (currentQ && currentOptions.length > 0) {
-      if (originalLine.includes('✅') || originalLine.includes('✓') || originalLine.includes('✔')) {
-        currentCorrectIdx = currentOptions.length - 1;
-      } else {
-        const lastIdx = currentOptions.length - 1;
-        const cleanedAdd = cleanOption(originalLine);
-        if (cleanedAdd) {
-          currentOptions[lastIdx] = cleanOption((currentOptions[lastIdx] || '') + ' ' + cleanedAdd);
-        }
+      const cleanedAdd = cleanOption(normalizedLine);
+      if (cleanedAdd) {
+        currentOptions[lastOptionIdx] = cleanOption((currentOptions[lastOptionIdx] || '') + ' ' + cleanedAdd);
       }
     }
   }
 
   finalizeCurrentQ();
+
+  // Distribute difficulty levels & points across imported questions if no explicit points/difficulty were embedded
+  const allDefaultDiff = questions.every((q) => q.difficulty === 'medium' && q.points === 200);
+  if (allDefaultDiff && questions.length > 0) {
+    const tiers: { diff: Difficulty; pts: number }[] = [
+      { diff: 'easy', pts: 100 },
+      { diff: 'medium', pts: 200 },
+      { diff: 'hard', pts: 300 },
+      { diff: 'expert', pts: 500 },
+    ];
+    questions.forEach((q, idx) => {
+      const ratio = questions.length <= 4 ? idx % 4 : Math.floor((idx / questions.length) * 4);
+      const tier = tiers[Math.min(3, ratio)];
+      q.difficulty = tier.diff;
+      q.points = tier.pts;
+    });
+  }
+
   return questions;
 }
 
 /**
- * Extract unique category names from an array of questions
+ * Extract unique category names from an array of questions.
  */
 export function extractUniqueCategories(questions: Question[]): string[] {
   const cats = new Set<string>();
-  questions.forEach(q => {
+  questions.forEach((q) => {
     if (q.category && q.category.trim()) {
       cats.add(q.category.trim());
     }

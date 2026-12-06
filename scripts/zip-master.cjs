@@ -15,6 +15,13 @@ if (!fs.existsSync(folderToZipPath)) {
   process.exit(1);
 }
 
+// Remove redundant Setup installer inside folder 1 (already exists in folder 2)
+const redundantSetup = path.join(folderToZipPath, '1- البرنامج جاهز للتشغيل مباشرة (أوفلاين بدون نت)', 'تحدي العباقرة في الحاسب Setup 1.0.0.exe');
+if (fs.existsSync(redundantSetup)) {
+  fs.unlinkSync(redundantSetup);
+  console.log('Removed redundant Setup installer from folder 1.');
+}
+
 // Remove old zip if exists
 if (fs.existsSync(outputZipPath)) {
   console.log('Removing old zip file...');
