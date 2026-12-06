@@ -10,6 +10,10 @@ export function normalizeArabicNumbers(str: string): string {
   return str
     .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    // Normalize Farsi/Urdu Yeh, Kaf, and Heh Doachashmee variants commonly emitted by PDF fonts into standard Arabic
+    .replace(/\u06CC/g, '\u064A')
+    .replace(/[\u06A9\u06AA]/g, '\u0643')
+    .replace(/[\u06BE\u06C1\u06D5]/g, '\u0647')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u00AD]/g, '');
 }
 
@@ -171,6 +175,7 @@ function isNoiseOrFooterLine(line: string): boolean {
   if (!line) return true;
   if (/^--\s*\d+\s*(?:of|\/|من)\s*\d+\s*--$/i.test(line)) return true;
   if (/^(?:صفحة|Page)\s*\d+(?:\s*(?:من|of|\/)\s*\d+)?$/i.test(line)) return true;
+  if (/\bPage\s*\d+\s*(?:of|\/)\s*\d+\s*$/i.test(line)) return true;
   if (/^\d+\s*\/\s*\d+$/.test(line)) return true;
   if (/^--+\s*$/.test(line)) return true;
   if (/file:\/\/\//i.test(line)) return true;
@@ -285,6 +290,7 @@ function detectSectionHeading(line: string, colsCount: number): string | null {
   if (sectionPattern.test(noEmoji) || subBankPattern.test(noEmoji)) {
     const cleanCat = cleanText(
       noEmoji
+        .replace(/[\(\[]?\s*(?:الأسئلة|أسئلة)\s*\d+\s*[-–]\s*\d+\s*[\)\]]?/g, '')
         .replace(/\(\s*\d+\s*[-–]\s*\d+\s*\)/g, '')
         .replace(/\)\s*\d+\s*[-–]\s*\d+\s*\(/g, '')
         .replace(/\(?\s*\d+\s*[-–]\s*\d+\s*\)?/g, '')
