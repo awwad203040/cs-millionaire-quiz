@@ -1,4 +1,4 @@
-import { Question, GameSettings } from '../types';
+import { Question, GameSettings, AiConfig } from '../types';
 import { DEFAULT_QUESTIONS, CATEGORIES } from '../data/defaultQuestions';
 import { cleanQuestion, cleanOption } from './pdfParser';
 
@@ -7,7 +7,16 @@ const SETTINGS_KEY = 'cs_millionaire_settings_v5';
 const CATEGORIES_KEY = 'cs_millionaire_categories_v1';
 const SUBJECT_KEY = 'cs_millionaire_subject_v1';
 const PASSWORD_KEY = 'cs_millionaire_password_v1';
+const AI_CONFIG_KEY = 'cs_millionaire_ai_config_v1';
 export const DEFAULT_PASSWORD = '9852002589';
+
+export const DEFAULT_AI_CONFIG: AiConfig = {
+  provider: 'gemini',
+  geminiApiKey: '',
+  geminiModel: 'gemini-2.5-flash',
+  ollamaUrl: 'http://127.0.0.1:11434',
+  ollamaModel: 'qwen2.5:7b',
+};
 
 export const DEFAULT_SETTINGS: GameSettings = {
   gameMode: 'kahoot',
@@ -304,5 +313,37 @@ export const storageService = {
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+  },
+
+  getAiConfig(): AiConfig {
+    try {
+      const stored = localStorage.getItem(AI_CONFIG_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return {
+          ...DEFAULT_AI_CONFIG,
+          ...parsed,
+          provider: parsed?.provider === 'ollama' ? 'ollama' : 'gemini',
+          geminiApiKey: typeof parsed?.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
+          geminiModel: typeof parsed?.geminiModel === 'string' && parsed.geminiModel.trim() ? parsed.geminiModel.trim() : DEFAULT_AI_CONFIG.geminiModel,
+          ollamaUrl: typeof parsed?.ollamaUrl === 'string' && parsed.ollamaUrl.trim() ? parsed.ollamaUrl.trim() : DEFAULT_AI_CONFIG.ollamaUrl,
+          ollamaModel: typeof parsed?.ollamaModel === 'string' && parsed.ollamaModel.trim() ? parsed.ollamaModel.trim() : DEFAULT_AI_CONFIG.ollamaModel,
+        };
+      }
+    } catch (e) {
+      console.error('Failed to load AI config', e);
+    }
+    return { ...DEFAULT_AI_CONFIG };
+  },
+
+  saveAiConfig(config: AiConfig): void {
+    try {
+      localStorage.setItem(AI_CONFIG_KEY, JSON.stringify({
+        ...DEFAULT_AI_CONFIG,
+        ...config,
+      }));
+    } catch (e) {
+      console.error('Failed to save AI config', e);
+    }
   },
 };

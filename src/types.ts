@@ -110,3 +110,46 @@ export interface PlayerInfo {
 }
 
 export type ScreenState = 'welcome' | 'setup' | 'game' | 'results' | 'bank';
+
+export type AiProvider = 'gemini' | 'ollama';
+
+export type AiDifficultyMode = 'mixed' | Difficulty;
+
+export interface AiConfig {
+  provider: AiProvider;
+  geminiApiKey: string;
+  geminiModel: string;
+  ollamaUrl: string;
+  ollamaModel: string;
+}
+
+export interface BookPdfInspectResult {
+  success: boolean;
+  canceled?: boolean;
+  filePath?: string;
+  fileName?: string;
+  fileSize?: number;
+  totalPages?: number;
+  pages?: { pageNumber: number; text: string }[];
+  isLikelyScanned?: boolean;
+  message?: string;
+}
+
+export interface AiGenerateRequest {
+  provider: AiProvider;
+  geminiApiKey?: string;
+  geminiModel?: string;
+  ollamaUrl?: string;
+  ollamaModel?: string;
+  filePath?: string;
+  pdfBase64?: string;
+  textContent?: string;
+  startPage?: number;
+  endPage?: number;
+  questionCount: number;
+  categoryName: string;
+  subjectName?: string;
+  difficultyMode: AiDifficultyMode;
+  customPrompt?: string;
+  useScannedPdf?: boolean;
+}

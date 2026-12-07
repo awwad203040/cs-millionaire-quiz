@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { 
   Database, Plus, Download, Upload, RotateCcw, Search, 
   Trash2, Edit3, ArrowRight, X, Check, AlertCircle, FileText,
-  ArrowLeftRight, Sparkles, RefreshCw, Eraser, ExternalLink, CheckCircle2 
+  ArrowLeftRight, Sparkles, RefreshCw, Eraser, ExternalLink, CheckCircle2, Bot 
 } from 'lucide-react';
 import { Question, Difficulty } from '../../types';
 import { CATEGORIES } from '../../data/defaultQuestions';
@@ -16,6 +16,7 @@ interface QuestionBankScreenProps {
   categories?: string[];
   onUpdateCategories?: (cats: string[]) => void;
   onOpenPdfUpload?: () => void;
+  onOpenAiQuiz?: () => void;
   subjectName?: string;
   onUpdateSubjectName?: (name: string) => void;
 }
@@ -26,6 +27,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   onBack,
   categories = CATEGORIES,
   onOpenPdfUpload,
+  onOpenAiQuiz,
   subjectName = 'الحاسب الآلي',
   onUpdateSubjectName,
 }) => {
@@ -328,6 +330,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             >
               <Upload className="w-4 h-4 text-purple-200" />
               <span>رفع ملف أسئلة PDF واستبدالها 📥</span>
+            </button>
+          )}
+
+          {onOpenAiQuiz && (
+            <button
+              onClick={onOpenAiQuiz}
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-cyan-600/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              title="توليد أسئلة من كتاب PDF بالذكاء الاصطناعي ودمجها"
+            >
+              <Bot className="w-4 h-4 text-cyan-200" />
+              <span>توليد أسئلة من كتاب بالذكاء ✨</span>
             </button>
           )}
 

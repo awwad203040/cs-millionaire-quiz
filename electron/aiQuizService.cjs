@@ -1,0 +1,470 @@
+const fs = require('fs');
+
+const DIFFICULTY_POINTS = {
+  easy: 100,
+  medium: 200,
+  hard: 300,
+  expert: 500,
+};
+
+function cleanEndpointUrl(url) {
+  return (url || 'http://127.0.0.1:11434').trim().replace(/\/+$/, '');
+}
+
+function cleanOptionText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/^[\(\[]?\s*[أإاابجدهـA-Da-d1-4]\s*[\)\]\.\-\:\/،]\s*/i, '')
+    .replace(/[✅✓✔☑]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanQuestionText(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/^(?:سؤال\s*#?\d+|س\s*\d+|\d+\s*[\.\-\)\:])\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeAiQuestions(rawList, fallbackCategory, difficultyMode) {
+  if (!Array.isArray(rawList)) return [];
+  const valid = [];
+  const seenQuestions = new Set();
+  const diffCycle = ['easy', 'medium', 'hard', 'expert'];
+
+  rawList.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const qText = cleanQuestionText(item.question || item.text || item.prompt || '');
+    if (!qText || qText.length < 5) return;
+
+    const normKey = qText.toLowerCase();
+    if (seenQuestions.has(normKey)) return;
+
+    const rawOpts = Array.isArray(item.options)
+      ? item.options
+      : Array.isArray(item.choices)
+      ? item.choices
+      : [];
+    if (rawOpts.length < 4) return;
+
+    const opts = rawOpts.slice(0, 4).map((o) => cleanOptionText(String(o ?? '')));
+    if (opts.some((o) => !o)) return;
+    if (new Set(opts.map((o) => o.toLowerCase())).size < 4) return;
+
+    let correctIdx = Number(
+      item.correctAnswerIndex ?? item.correctIndex ?? item.answerIndex ?? item.correct_answer_index ?? 0
+    );
+    if (!Number.isInteger(correctIdx) || correctIdx < 0 || correctIdx > 3) {
+      correctIdx = 0;
+    }
+
+    let diff = String(item.difficulty || '').toLowerCase();
+    if (difficultyMode && difficultyMode !== 'mixed' && DIFFICULTY_POINTS[difficultyMode]) {
+      diff = difficultyMode;
+    } else if (!DIFFICULTY_POINTS[diff]) {
+      diff = diffCycle[idx % diffCycle.length];
+    }
+
+    const cat =
+      typeof item.category === 'string' && item.category.trim()
+        ? item.category.trim()
+        : (fallbackCategory || 'أسئلة من الكتاب').trim();
+
+    const explanation =
+      typeof item.explanation === 'string' && item.explanation.trim()
+        ? item.explanation.trim()
+        : 'تم توليد هذا السؤال من محتوى الكتاب.';
+
+    seenQuestions.add(normKey);
+    valid.push({
+      id: `ai-${Date.now()}-${valid.length + 1}-${Math.random().toString(36).slice(2, 6)}`,
+      category: cat,
+      difficulty: diff,
+      question: qText,
+      options: [opts[0], opts[1], opts[2], opts[3]],
+      correctAnswerIndex: correctIdx,
+      explanation,
+      points: DIFFICULTY_POINTS[diff] || 200,
+    });
+  });
+
+  return valid;
+}
+
+function parseJsonFromAiText(rawText) {
+  if (!rawText || typeof rawText !== 'string') {
+    throw new Error('استجابة فارغة من نموذج الذكاء الاصطناعي.');
+  }
+  let cleaned = rawText.trim();
+  // Remove markdown ```json ... ``` fences if present
+  cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? parsed : (parsed.questions || parsed.items || []);
+  } catch {
+    // Attempt extracting JSON object or array substring
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        const obj = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+        if (Array.isArray(obj.questions)) return obj.questions;
+        if (Array.isArray(obj.items)) return obj.items;
+      } catch {
+        // continue to array fallback
+      }
+    }
+    const firstArr = cleaned.indexOf('[');
+    const lastArr = cleaned.lastIndexOf(']');
+    if (firstArr !== -1 && lastArr > firstArr) {
+      const arr = JSON.parse(cleaned.slice(firstArr, lastArr + 1));
+      if (Array.isArray(arr)) return arr;
+    }
+    throw new Error('تعذر قراءة مخرجات الذكاء الاصطناعي بصيغة JSON صالحة.');
+  }
+}
+
+function buildQuizPrompt({
+  questionCount,
+  categoryName,
+  subjectName,
+  difficultyMode,
+  customPrompt,
+  startPage,
+  endPage,
+  hasInlinePdf,
+  textExcerpt,
+}) {
+  const diffInstruction =
+    difficultyMode && difficultyMode !== 'mixed'
+      ? `اجعل جميع الأسئلة بمستوى صعوبة "${difficultyMode}".`
+      : 'نوّع مستويات الصعوبة بالتساوي قدر الإمكان بين: "easy" و"medium" و"hard" و"expert".';
+
+  const pageScopeNote =
+    startPage && endPage
+      ? `النطاق المستهدف في الكتاب: من صفحة ${startPage} إلى صفحة ${endPage} فقط.`
+      : '';
+
+  const customNote = customPrompt && customPrompt.trim()
+    ? `توجيه إضافي من المعلم: ${customPrompt.trim()}`
+    : '';
+
+  return `أنت خبير تربوي في إعداد أسئلة المسابقات التعليمية لمادة "${subjectName || 'المسابقة'}".
+المطلوب: توليد ${questionCount} سؤال اختيار من متعدد بالضبط (أو أقرب عدد ممكن إذا كان النص قصيراً) اعتماداً حصراً على المحتوى العلمي المرفق من الكتاب، دون تأليف معلومات من خارج النص.
+${pageScopeNote}
+${diffInstruction}
+القسم الافتراضي للأسئلة: "${categoryName || 'أسئلة من الكتاب'}".
+${customNote}
+
+شروط صارمة لصياغة كل سؤال:
+1. كل سؤال يحتوي على نص سؤال واضح ودقيق وخالٍ من الأخطاء الإملائية (دون ترقيم في بدايته مثل 1- أو س1).
+2. كل سؤال له 4 خيارات بالضبط متميزة وغير مكررة، بدون حروف الترقيم في بداية الخيارات (لا تكتب أ) أو 1-).
+3. تحديد رقم الإجابة الصحيحة في الحقل correctAnswerIndex من 0 إلى 3 (بحيث يطابق موضع الإجابة الصحيحة داخل options).
+4. كتابة شرح موجز (سطر واحد) في حقل explanation يوضح سبب صحة الإجابة من النص.
+5. أرجع النتيجة بصيغة JSON فقط بهذا الهيكل الدقيق:
+{
+  "questions": [
+    {
+      "question": "نص السؤال هنا؟",
+      "options": ["الخيار الأول", "الخيار الثاني", "الخيار الثالث", "الخيار الرابع"],
+      "correctAnswerIndex": 0,
+      "difficulty": "easy",
+      "category": "${categoryName || 'أسئلة من الكتاب'}",
+      "explanation": "توضيح الإجابة من الكتاب"
+    }
+  ]
+}
+${hasInlinePdf ? '\nملاحظة: اعتمد على ملف PDF المرفق والتزم بنطاق الصفحات المحدد أعلاه.' : `\nالمحتوى المقتبس من الكتاب:\n"""\n${textExcerpt}\n"""`}`;
+}
+
+function splitTextIntoChunks(text, maxChunkChars) {
+  const cleaned = (text || '').trim();
+  if (!cleaned) return [];
+  if (cleaned.length <= maxChunkChars) return [cleaned];
+
+  const chunks = [];
+  let cursor = 0;
+  while (cursor < cleaned.length) {
+    let end = Math.min(cursor + maxChunkChars, cleaned.length);
+    if (end < cleaned.length) {
+      const lastNewline = cleaned.lastIndexOf('\n', end);
+      if (lastNewline > cursor + maxChunkChars * 0.6) {
+        end = lastNewline;
+      }
+    }
+    const part = cleaned.slice(cursor, end).trim();
+    if (part) chunks.push(part);
+    cursor = end;
+  }
+  return chunks;
+}
+
+async function checkOllamaStatus(ollamaUrl) {
+  const baseUrl = cleanEndpointUrl(ollamaUrl);
+  try {
+    const res = await fetch(`${baseUrl}/api/tags`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+      return { ok: false, models: [], message: `استجابة غير متوقعة من Ollama (${res.status}).` };
+    }
+    const data = await res.json();
+    const models = Array.isArray(data.models)
+      ? data.models.map((m) => m.name || m.model).filter(Boolean)
+      : [];
+    return {
+      ok: true,
+      models,
+      message: models.length > 0
+        ? `تم الاتصال بنجاح (${models.length} نموذج متاح محلياً).`
+        : 'تم الاتصال بـ Ollama لكن لم يتم العثور على نماذج محملة بعد.',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      models: [],
+      message: 'تعذر الاتصال بخادم Ollama المحلي. تأكد من تشغيل برنامج Ollama على جهازك.',
+      error: err?.message,
+    };
+  }
+}
+
+async function testGeminiConnection(apiKey, model = 'gemini-2.5-flash') {
+  const key = (apiKey || '').trim();
+  if (!key) {
+    return { ok: false, message: 'يرجى إدخال مفتاح Gemini API أولاً.' };
+  }
+  const cleanModel = (model || 'gemini-2.5-flash').trim();
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}?key=${encodeURIComponent(key)}`,
+      { method: 'GET', signal: AbortSignal.timeout(10000) }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const apiErr = data?.error?.message || `خطأ (${res.status})`;
+      return { ok: false, message: `فشل التحقق من مفتاح Gemini: ${apiErr}` };
+    }
+    return { ok: true, message: `المفتاح صالح والنموذج (${cleanModel}) جاهز للعمل ✅` };
+  } catch (err) {
+    return {
+      ok: false,
+      message: 'تعذر الوصول إلى خادم Gemini. تأكد من اتصال الإنترنت أو صحة المفتاح.',
+      error: err?.message,
+    };
+  }
+}
+
+async function callGemini({ apiKey, model, prompt, pdfBase64 }) {
+  const cleanKey = (apiKey || '').trim();
+  if (!cleanKey) {
+    throw new Error('مفتاح Gemini API مفقود. يرجى إدخال المفتاح في إعدادات الأداة أو لوحة المعلم.');
+  }
+  const cleanModel = (model || 'gemini-2.5-flash').trim();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+  const parts = [];
+  if (pdfBase64) {
+    parts.push({
+      inline_data: {
+        mime_type: 'application/pdf',
+        data: pdfBase64,
+      },
+    });
+  }
+  parts.push({ text: prompt });
+
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.4,
+      responseMimeType: 'application/json',
+    },
+  };
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(120000),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = data?.error?.message || `HTTP ${res.status}`;
+    throw new Error(`خطأ من Gemini API: ${detail}`);
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts
+    ?.map((p) => p.text || '')
+    .join('\n')
+    .trim();
+
+  if (!text) {
+    throw new Error('لم يُرجع Gemini أي نص. جرّب تقليل عدد الصفحات أو تغيير النموذج.');
+  }
+  return parseJsonFromAiText(text);
+}
+
+async function callOllama({ ollamaUrl, model, prompt }) {
+  const baseUrl = cleanEndpointUrl(ollamaUrl);
+  const cleanModel = (model || 'qwen2.5:7b').trim();
+
+  const res = await fetch(`${baseUrl}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: cleanModel,
+      stream: false,
+      format: 'json',
+      options: {
+        temperature: 0.35,
+      },
+      messages: [
+        {
+          role: 'system',
+          content: 'أنت مساعد تعليمي متخصص يُرجع مخرجات JSON صالحة فقط لأسئلة اختيار من متعدد باللغة العربية.',
+        },
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(180000),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = data?.error || `HTTP ${res.status}`;
+    throw new Error(`خطأ من Ollama المحلي: ${detail}`);
+  }
+
+  const text = data?.message?.content || data?.response || '';
+  return parseJsonFromAiText(text);
+}
+
+async function generateAiQuestions(req, onProgress) {
+  const provider = req.provider === 'ollama' ? 'ollama' : 'gemini';
+  const totalCount = Math.max(1, Math.min(150, Number(req.questionCount) || 15));
+  const categoryName = (req.categoryName || 'أسئلة من الكتاب').trim();
+  const subjectName = (req.subjectName || 'المسابقة').trim();
+  const difficultyMode = req.difficultyMode || 'mixed';
+  const customPrompt = req.customPrompt || '';
+
+  let allGenerated = [];
+
+  if (req.useScannedPdf) {
+    if (provider === 'ollama') {
+      throw new Error(
+        'ملف الـ PDF يبدو مصوراً (صور بدون نص قابل للنسخ). الوضع المحلي (Ollama) يحتاج نصاً قابلاً للقراءة؛ يمكنك التبديل إلى وضع Gemini السحابي لقراءة الكتب المصورة مباشرةً أو لصق النص يدوياً.'
+      );
+    }
+
+    let b64 = req.pdfBase64 || '';
+    if (!b64 && req.filePath && fs.existsSync(req.filePath)) {
+      const fileStat = fs.statSync(req.filePath);
+      if (fileStat.size > 18 * 1024 * 1024) {
+        throw new Error(
+          'حجم ملف الـ PDF المصور يتجاوز 18 ميجابايت. يُرجى تقسيم الفصل المطلوب إلى ملف أصغر ثم رفعه.'
+        );
+      }
+      b64 = fs.readFileSync(req.filePath).toString('base64');
+    } else if (b64 && Buffer.byteLength(b64, 'base64') > 18 * 1024 * 1024) {
+      throw new Error('حجم ملف الـ PDF المصور يتجاوز 18 ميجابايت. يُرجى رفع الفصل المطلوب فقط.');
+    }
+
+    if (!b64) {
+      throw new Error('تعذر قراءة بيانات ملف الـ PDF المصور.');
+    }
+
+    if (onProgress) {
+      onProgress({ currentBatch: 1, totalBatches: 1, generatedCount: 0, message: 'جاري إرسال الصفحات المصورة إلى Gemini لتوليد الأسئلة...' });
+    }
+
+    const prompt = buildQuizPrompt({
+      questionCount: totalCount,
+      categoryName,
+      subjectName,
+      difficultyMode,
+      customPrompt,
+      startPage: req.startPage,
+      endPage: req.endPage,
+      hasInlinePdf: true,
+      textExcerpt: '',
+    });
+
+    const rawQs = await callGemini({
+      apiKey: req.geminiApiKey,
+      model: req.geminiModel,
+      prompt,
+      pdfBase64: b64,
+    });
+    allGenerated = normalizeAiQuestions(rawQs, categoryName, difficultyMode);
+  } else {
+    const sourceText = (req.textContent || '').trim();
+    if (sourceText.length < 40) {
+      throw new Error('النص المستخرج من النطاق المحدد قصير جداً لتوليد أسئلة. جرّب توسيع نطاق الصفحات أو لصق نص كافٍ.');
+    }
+
+    const maxCharsPerBatch = provider === 'gemini' ? 14000 : 5500;
+    const chunks = splitTextIntoChunks(sourceText, maxCharsPerBatch);
+    const maxBatches = Math.min(chunks.length, Math.max(1, Math.ceil(totalCount / 5)));
+    const activeChunks = chunks.slice(0, maxBatches);
+
+    let remaining = totalCount;
+    for (let i = 0; i < activeChunks.length; i++) {
+      const batchesLeft = activeChunks.length - i;
+      const batchTarget = Math.max(1, Math.ceil(remaining / batchesLeft));
+
+      if (onProgress) {
+        onProgress({
+          currentBatch: i + 1,
+          totalBatches: activeChunks.length,
+          generatedCount: allGenerated.length,
+          message: `جاري توليد الدفعة ${i + 1} من ${activeChunks.length} (${provider === 'gemini' ? 'Gemini API' : 'Ollama المحلي'})...`,
+        });
+      }
+
+      const prompt = buildQuizPrompt({
+        questionCount: batchTarget,
+        categoryName,
+        subjectName,
+        difficultyMode,
+        customPrompt,
+        startPage: req.startPage,
+        endPage: req.endPage,
+        hasInlinePdf: false,
+        textExcerpt: activeChunks[i],
+      });
+
+      const rawQs =
+        provider === 'gemini'
+          ? await callGemini({ apiKey: req.geminiApiKey, model: req.geminiModel, prompt })
+          : await callOllama({ ollamaUrl: req.ollamaUrl, model: req.ollamaModel, prompt });
+
+      const normalized = normalizeAiQuestions(rawQs, categoryName, difficultyMode);
+      const existingSet = new Set(allGenerated.map((q) => q.question.toLowerCase()));
+      for (const q of normalized) {
+        if (!existingSet.has(q.question.toLowerCase())) {
+          allGenerated.push(q);
+          existingSet.add(q.question.toLowerCase());
+        }
+      }
+      remaining = Math.max(0, totalCount - allGenerated.length);
+      if (remaining <= 0) break;
+    }
+  }
+
+  return allGenerated.slice(0, totalCount);
+}
+
+module.exports = {
+  checkOllamaStatus,
+  testGeminiConnection,
+  generateAiQuestions,
+};

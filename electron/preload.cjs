@@ -11,6 +11,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
   selectAndReadPdf: () => ipcRenderer.invoke('select-and-read-pdf'),
   parsePdfBuffer: (buffer) => ipcRenderer.invoke('parse-pdf-buffer', buffer),
 
+  // AI Book-to-Quiz Generation
+  selectBookPdf: () => ipcRenderer.invoke('select-book-pdf'),
+  inspectBookPdfBuffer: (buffer) => ipcRenderer.invoke('inspect-book-pdf-buffer', buffer),
+  checkOllamaStatus: (ollamaUrl) => ipcRenderer.invoke('check-ollama-status', ollamaUrl),
+  testGeminiKey: (payload) => ipcRenderer.invoke('test-gemini-key', payload),
+  generateAiQuestions: (req) => ipcRenderer.invoke('generate-ai-questions', req),
+  saveQuestionsJson: (payload) => ipcRenderer.invoke('save-questions-json', payload),
+  onAiProgress: (callback) => {
+    const handler = (event, progress) => callback(progress);
+    ipcRenderer.on('ai-progress', handler);
+    return () => ipcRenderer.removeListener('ai-progress', handler);
+  },
+
   // Interactive Server & QR
   getServerInfo: () => ipcRenderer.invoke('get-server-info'),
   startServer: () => ipcRenderer.invoke('start-server'),

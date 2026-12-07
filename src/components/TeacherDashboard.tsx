@@ -3,10 +3,11 @@ import {
   ShieldCheck, X, Play, Pause, ArrowRightLeft, Clock, SkipForward, 
   RotateCcw, StopCircle, AlertTriangle, Layers, Edit3, Trash2, 
   Check, Plus, FolderPlus, Sparkles, CheckCircle2, BookOpen, Users,
-  Lock, KeyRound, Eye, EyeOff 
+  Lock, KeyRound, Eye, EyeOff, Bot, Globe, Cpu, Loader2 
 } from 'lucide-react';
-import { TeamState, TeamId, Question } from '../types';
+import { TeamState, TeamId, Question, AiConfig } from '../types';
 import { storageService } from '../services/storage';
+import { checkOllamaConnection, verifyGeminiApiKey } from '../services/aiQuizClient';
 import { isCategoryMatching } from '../App';
 
 interface TeacherDashboardProps {
@@ -30,6 +31,7 @@ interface TeacherDashboardProps {
   subjectName?: string;
   onUpdateSubjectName?: (name: string) => void;
   onUpdateTeamName?: (teamId: TeamId, newName: string) => void;
+  onOpenAiQuizGenerator?: () => void;
 }
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
@@ -53,9 +55,17 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   subjectName = 'الحاسب الآلي',
   onUpdateSubjectName,
   onUpdateTeamName,
+  onOpenAiQuizGenerator,
 }) => {
-  // Tabs: 'controls' | 'categories' | 'security'
-  const [activeTab, setActiveTab] = useState<'controls' | 'categories' | 'security'>('controls');
+  // Tabs: 'controls' | 'categories' | 'security' | 'ai'
+  const [activeTab, setActiveTab] = useState<'controls' | 'categories' | 'security' | 'ai'>('controls');
+
+  // AI settings state
+  const [aiConfig, setAiConfig] = useState<AiConfig>(() => storageService.getAiConfig());
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [ollamaModels, setOllamaModels] = useState<string[]>([]);
+  const [aiTestMsg, setAiTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isTestingAi, setIsTestingAi] = useState(false);
 
   // Password change state
   const [oldPassword, setOldPassword] = useState('');
@@ -323,6 +333,22 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           >
             <KeyRound className="w-4 h-4" />
             <span>تغيير كلمة المرور 🔐</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setAiConfig(storageService.getAiConfig());
+              setAiTestMsg(null);
+              setActiveTab('ai');
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all ${
+              activeTab === 'ai'
+                ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30'
+                : 'bg-slate-800/80 text-cyan-300 hover:bg-slate-700'
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+            <span>الذكاء الاصطناعي 🤖</span>
           </button>
         </div>
 
@@ -898,6 +924,212 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               <span>
                 ملاحظة: سيتم تطبيق كلمة المرور الجديدة فوراً وستحتاج لإدخالها عند الدخول إلى بنك الأسئلة أو الإعدادات أو لوحة المعلم لاحقاً.
               </span>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: AI Settings (Gemini API + Ollama Offline) */}
+        {activeTab === 'ai' && (
+          <div className="space-y-4 animate-fadeIn">
+            <div className="p-4 rounded-2xl bg-slate-950/70 border border-cyan-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-cyan-300">
+                    إعدادات الذكاء الاصطناعي لتوليد الأسئلة من الكتب
+                  </h3>
+                  <p className="text-[11px] text-slate-400">
+                    يتم حفظ مفتاح Gemini وإعدادات Ollama محلياً على جهازك فقط.
+                  </p>
+                </div>
+              </div>
+
+              {onOpenAiQuizGenerator && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenAiQuizGenerator();
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>فتح أداة توليد الأسئلة ✨</span>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-3.5 bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 block">الوضع الافتراضي المفضل:</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...aiConfig, provider: 'gemini' as const };
+                      setAiConfig(next);
+                      storageService.saveAiConfig(next);
+                    }}
+                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${
+                      aiConfig.provider === 'gemini'
+                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span>Gemini API (سحابي)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...aiConfig, provider: 'ollama' as const };
+                      setAiConfig(next);
+                      storageService.saveAiConfig(next);
+                    }}
+                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${
+                      aiConfig.provider === 'ollama'
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <Cpu className="w-4 h-4" />
+                    <span>Ollama (محلي أوفلاين)</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Gemini API Key Section */}
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                <span className="text-xs font-black text-cyan-300 block">إعدادات Gemini API:</span>
+                <div className="relative">
+                  <input
+                    type={showGeminiKey ? 'text' : 'password'}
+                    dir="ltr"
+                    value={aiConfig.geminiApiKey}
+                    onChange={(e) => setAiConfig({ ...aiConfig, geminiApiKey: e.target.value })}
+                    placeholder="أدخل مفتاح Gemini API (AIzaSy...)"
+                    className="w-full px-3 py-2 pl-9 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-mono outline-none focus:border-cyan-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowGeminiKey(!showGeminiKey)}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300"
+                  >
+                    {showGeminiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <select
+                    value={aiConfig.geminiModel}
+                    onChange={(e) => setAiConfig({ ...aiConfig, geminiModel: e.target.value })}
+                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-bold outline-none"
+                  >
+                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={isTestingAi}
+                    onClick={async () => {
+                      setIsTestingAi(true);
+                      storageService.saveAiConfig(aiConfig);
+                      const res = await verifyGeminiApiKey(aiConfig.geminiApiKey, aiConfig.geminiModel);
+                      setAiTestMsg({ ok: res.ok, text: res.message });
+                      setIsTestingAi(false);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center gap-1.5"
+                  >
+                    {isTestingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    <span>حفظ وفحص Gemini</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Ollama Section */}
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                <span className="text-xs font-black text-emerald-300 block">إعدادات Ollama المحلي (أوفلاين 100%):</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={aiConfig.ollamaUrl}
+                    onChange={(e) => setAiConfig({ ...aiConfig, ollamaUrl: e.target.value })}
+                    placeholder="http://127.0.0.1:11434"
+                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-mono outline-none"
+                  />
+                  {ollamaModels.length > 0 ? (
+                    <select
+                      value={aiConfig.ollamaModel}
+                      onChange={(e) => setAiConfig({ ...aiConfig, ollamaModel: e.target.value })}
+                      className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-mono outline-none"
+                    >
+                      {ollamaModels.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={aiConfig.ollamaModel}
+                      onChange={(e) => setAiConfig({ ...aiConfig, ollamaModel: e.target.value })}
+                      placeholder="qwen2.5:7b"
+                      className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-mono outline-none"
+                    />
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isTestingAi}
+                    onClick={async () => {
+                      setIsTestingAi(true);
+                      storageService.saveAiConfig(aiConfig);
+                      const res = await checkOllamaConnection(aiConfig.ollamaUrl);
+                      if (res.models.length > 0) {
+                        setOllamaModels(res.models);
+                        if (!res.models.includes(aiConfig.ollamaModel)) {
+                          const updated = { ...aiConfig, ollamaModel: res.models[0] };
+                          setAiConfig(updated);
+                          storageService.saveAiConfig(updated);
+                        }
+                      }
+                      setAiTestMsg({ ok: res.ok, text: res.message });
+                      setIsTestingAi(false);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5"
+                  >
+                    <Cpu className="w-3.5 h-3.5" />
+                    <span>فحص Ollama وجلب النماذج</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      storageService.saveAiConfig(aiConfig);
+                      setAiTestMsg({ ok: true, text: 'تم حفظ إعدادات الذكاء الاصطناعي بنجاح ✅' });
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs"
+                  >
+                    حفظ الكل 💾
+                  </button>
+                </div>
+              </div>
+
+              {aiTestMsg && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                    aiTestMsg.ok
+                      ? 'bg-emerald-950/60 border border-emerald-500/50 text-emerald-300'
+                      : 'bg-rose-950/60 border border-rose-500/50 text-rose-300'
+                  }`}
+                >
+                  {aiTestMsg.ok ? <CheckCircle2 className="w-4 h-4 flex-shrink-0" /> : <AlertTriangle className="w-4 h-4 flex-shrink-0" />}
+                  <span>{aiTestMsg.text}</span>
+                </div>
+              )}
             </div>
           </div>
         )}

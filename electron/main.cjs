@@ -441,6 +441,111 @@ ipcMain.handle('parse-pdf-buffer', async (event, arrayBuffer) => {
   }
 });
 
+// AI Book-to-Quiz Extraction & Generation IPC
+ipcMain.handle('select-book-pdf', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: 'اختر ملف الكتاب أو المذكرة (PDF أو TXT)',
+    filters: [
+      { name: 'ملفات الكتب والمستندات (*.pdf, *.txt)', extensions: ['pdf', 'txt'] },
+      { name: 'جميع الملفات (*.*)', extensions: ['*'] }
+    ],
+    properties: ['openFile']
+  });
+  if (canceled || !filePaths || filePaths.length === 0) {
+    return { canceled: true };
+  }
+  const filePath = filePaths[0];
+  const ext = path.extname(filePath).toLowerCase();
+  try {
+    if (ext === '.pdf') {
+      const { extractPdfPagesInfo } = require('./pdfHighlightExtractor.cjs');
+      const dataBuffer = fs.readFileSync(filePath);
+      const info = await extractPdfPagesInfo(dataBuffer);
+      return {
+        success: true,
+        filePath,
+        fileName: path.basename(filePath),
+        fileSize: fs.statSync(filePath).size,
+        totalPages: info.totalPages,
+        pages: info.pages,
+        isLikelyScanned: info.isLikelyScanned,
+      };
+    } else {
+      const text = fs.readFileSync(filePath, 'utf8');
+      return {
+        success: true,
+        filePath,
+        fileName: path.basename(filePath),
+        fileSize: fs.statSync(filePath).size,
+        totalPages: 1,
+        pages: [{ pageNumber: 1, text }],
+        isLikelyScanned: false,
+      };
+    }
+  } catch (err) {
+    console.error('Failed to inspect book file:', err);
+    return { success: false, message: err.message };
+  }
+});
+
+ipcMain.handle('inspect-book-pdf-buffer', async (event, arrayBuffer) => {
+  try {
+    const { extractPdfPagesInfo } = require('./pdfHighlightExtractor.cjs');
+    const info = await extractPdfPagesInfo(arrayBuffer);
+    return {
+      success: true,
+      totalPages: info.totalPages,
+      pages: info.pages,
+      isLikelyScanned: info.isLikelyScanned,
+    };
+  } catch (err) {
+    console.error('Failed to inspect book PDF buffer:', err);
+    return { success: false, message: err.message };
+  }
+});
+
+ipcMain.handle('check-ollama-status', async (event, ollamaUrl) => {
+  const { checkOllamaStatus } = require('./aiQuizService.cjs');
+  return checkOllamaStatus(ollamaUrl);
+});
+
+ipcMain.handle('test-gemini-key', async (event, { apiKey, model }) => {
+  const { testGeminiConnection } = require('./aiQuizService.cjs');
+  return testGeminiConnection(apiKey, model);
+});
+
+ipcMain.handle('generate-ai-questions', async (event, req) => {
+  try {
+    const { generateAiQuestions } = require('./aiQuizService.cjs');
+    const questions = await generateAiQuestions(req, (progress) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('ai-progress', progress);
+      }
+    });
+    return { success: true, questions };
+  } catch (err) {
+    console.error('AI generation failed:', err);
+    return { success: false, message: err?.message || 'فشل توليد الأسئلة بالذكاء الاصطناعي.' };
+  }
+});
+
+ipcMain.handle('save-questions-json', async (event, { questions, defaultName }) => {
+  try {
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: 'حفظ ملف الأسئلة المولّدة (JSON)',
+      defaultPath: defaultName || `ai_questions_${new Date().toISOString().slice(0, 10)}.json`,
+      filters: [{ name: 'ملفات JSON (*.json)', extensions: ['json'] }],
+    });
+    if (canceled || !filePath) {
+      return { success: false, canceled: true };
+    }
+    fs.writeFileSync(filePath, JSON.stringify(questions, null, 2), 'utf8');
+    return { success: true, filePath };
+  } catch (err) {
+    return { success: false, message: err?.message || 'تعذر حفظ الملف.' };
+  }
+});
+
 // Interactive WebSocket / HTTP Server IPC
 ipcMain.handle('get-server-info', async () => {
   return initQuizServer();

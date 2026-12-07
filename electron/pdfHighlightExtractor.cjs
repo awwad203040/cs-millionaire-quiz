@@ -573,6 +573,70 @@ async function extractPdfTextWithHighlights(buffer) {
   }
 }
 
+/**
+ * Reconstructs clean reading text for a PDF page's getTextContent() items.
+ */
+function reconstructPagePlainText(items) {
+  if (!items || items.length === 0) return '';
+  const lines = [];
+  for (const it of items) {
+    if (!it || !it.str || !it.str.trim()) continue;
+    const y = it.transform[5];
+    let lineObj = lines.find((l) => Math.abs(l.y - y) <= 3.5);
+    if (!lineObj) {
+      lineObj = { y, items: [] };
+      lines.push(lineObj);
+    }
+    lineObj.items.push(it);
+  }
+  lines.sort((a, b) => b.y - a.y);
+  return lines
+    .map((line) =>
+      reconstructSegments(line.items)
+        .map((s) => s.text.trim())
+        .filter(Boolean)
+        .join('  ')
+    )
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * Extracts per-page plain text from a book/chapter PDF for AI question generation,
+ * along with total page count and scanned-PDF detection.
+ */
+async function extractPdfPagesInfo(buffer) {
+  const parser = new PDFParse({ data: Buffer.from(buffer) });
+  await parser.load();
+  const doc = parser.doc;
+  const numPages = doc?.numPages || 1;
+  const pages = [];
+
+  for (let p = 1; p <= numPages; p++) {
+    try {
+      const page = await doc.getPage(p);
+      const tc = await page.getTextContent();
+      const pageText = reconstructPagePlainText(tc?.items || []);
+      pages.push({ pageNumber: p, text: pageText });
+    } catch {
+      pages.push({ pageNumber: p, text: '' });
+    }
+  }
+
+  const nonSpaceChars = pages.reduce(
+    (sum, p) => sum + p.text.replace(/\s+/g, '').length,
+    0
+  );
+  const avgCharsPerPage = numPages > 0 ? nonSpaceChars / numPages : 0;
+
+  return {
+    totalPages: numPages,
+    pages,
+    isLikelyScanned: avgCharsPerPage < 40,
+  };
+}
+
 module.exports = {
   extractPdfTextWithHighlights,
+  extractPdfPagesInfo,
 };

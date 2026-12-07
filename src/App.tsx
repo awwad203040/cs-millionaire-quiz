@@ -15,6 +15,7 @@ import { PasswordModal } from './components/PasswordModal';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { JoinGameModal } from './components/JoinGameModal';
 import { PdfUploadModal } from './components/PdfUploadModal';
+import { AiBookQuizModal } from './components/AiBookQuizModal';
 import { extractUniqueCategories } from './services/pdfParser';
 
 export function isCategoryMatching(qCategory: string, selectedCategory: string): boolean {
@@ -82,6 +83,7 @@ export const App: React.FC = () => {
   const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [isPdfUploadModalOpen, setIsPdfUploadModalOpen] = useState(false);
+  const [isAiQuizModalOpen, setIsAiQuizModalOpen] = useState(false);
   const [lastGameHistory, setLastGameHistory] = useState<AnswerHistoryRecord[]>([]);
   const [registeredPlayers, setRegisteredPlayers] = useState<PlayerInfo[]>([]);
 
@@ -102,6 +104,7 @@ export const App: React.FC = () => {
   const [isTeacherDashboardOpen, setIsTeacherDashboardOpen] = useState(false);
   const [isPendingTeacherDashboard, setIsPendingTeacherDashboard] = useState(false);
   const [isPendingPdfUpload, setIsPendingPdfUpload] = useState(false);
+  const [isPendingAiQuiz, setIsPendingAiQuiz] = useState(false);
 
   const handleNavigate = (targetScreen: ScreenState) => {
     if (targetScreen === 'setup' || targetScreen === 'bank') {
@@ -125,8 +128,17 @@ export const App: React.FC = () => {
     setIsPasswordModalOpen(true);
   };
 
+  const handleOpenAiQuizRequest = () => {
+    setIsPendingAiQuiz(true);
+    setPasswordTargetTitle('توليد أسئلة من كتاب بالذكاء الاصطناعي');
+    setIsPasswordModalOpen(true);
+  };
+
   const handlePasswordSuccess = () => {
-    if (isPendingPdfUpload) {
+    if (isPendingAiQuiz) {
+      setIsAiQuizModalOpen(true);
+      setIsPendingAiQuiz(false);
+    } else if (isPendingPdfUpload) {
       setIsPdfUploadModalOpen(true);
       setIsPendingPdfUpload(false);
     } else if (isPendingTeacherDashboard) {
@@ -140,6 +152,7 @@ export const App: React.FC = () => {
   };
 
   const handlePasswordCancel = () => {
+    setIsPendingAiQuiz(false);
     setIsPendingPdfUpload(false);
     setIsPendingTeacherDashboard(false);
     setPendingScreen(null);
@@ -473,6 +486,7 @@ export const App: React.FC = () => {
         onOpenInstructions={() => setIsInstructionsOpen(true)}
         onOpenQrCode={() => setIsJoinModalOpen(true)}
         onOpenPdfUpload={handleOpenPdfUploadRequest}
+        onOpenAiQuiz={handleOpenAiQuizRequest}
         isGameActive={currentScreen === 'game'}
         subjectName={subjectName}
       />
@@ -554,6 +568,7 @@ export const App: React.FC = () => {
             onUpdateQuestions={handleUpdateQuestionsBank}
             onBack={() => setCurrentScreen('welcome')}
             onOpenPdfUpload={handleOpenPdfUploadRequest}
+            onOpenAiQuiz={handleOpenAiQuizRequest}
             subjectName={subjectName}
             onUpdateSubjectName={handleUpdateSubjectName}
           />
@@ -593,6 +608,7 @@ export const App: React.FC = () => {
         onUpdateQuestions={handleUpdateQuestionsBank}
         subjectName={subjectName}
         onUpdateSubjectName={handleUpdateSubjectName}
+        onOpenAiQuizGenerator={() => setIsAiQuizModalOpen(true)}
         onUpdateTeamName={(teamId, newName) => {
           if (teamId === 'teamA') {
             setTeamA(prev => ({ ...prev, name: newName }));
@@ -615,6 +631,17 @@ export const App: React.FC = () => {
       <PdfUploadModal
         isOpen={isPdfUploadModalOpen}
         onClose={() => setIsPdfUploadModalOpen(false)}
+        onReplaceQuestions={handleReplaceQuestionsBank}
+        onMergeQuestions={handleMergeQuestionsBank}
+        currentQuestionsCount={questionsBank.length}
+        availableCategories={categories}
+        currentSubjectName={subjectName}
+      />
+
+      {/* Dual AI Book-to-Quiz Generator Modal (Gemini API + Local Ollama) */}
+      <AiBookQuizModal
+        isOpen={isAiQuizModalOpen}
+        onClose={() => setIsAiQuizModalOpen(false)}
         onReplaceQuestions={handleReplaceQuestionsBank}
         onMergeQuestions={handleMergeQuestionsBank}
         currentQuestionsCount={questionsBank.length}

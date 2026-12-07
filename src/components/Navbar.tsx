@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Maximize2, Minimize2, BookOpen, Database, Settings2, ShieldCheck, Home, QrCode, FileText } from 'lucide-react';
+import { Volume2, VolumeX, Maximize2, Minimize2, BookOpen, Database, Settings2, ShieldCheck, Home, QrCode, FileText, Bot } from 'lucide-react';
 import { ScreenState } from '../types';
 
 interface NavbarProps {
@@ -13,6 +13,7 @@ interface NavbarProps {
   isGameActive: boolean;
   subjectName?: string;
   onOpenPdfUpload?: () => void;
+  onOpenAiQuiz?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -24,6 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenInstructions,
   onOpenQrCode,
   onOpenPdfUpload,
+  onOpenAiQuiz,
   isGameActive,
   subjectName = 'الحاسب الآلي',
 }) => {
@@ -133,6 +135,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <FileText className="w-4 h-4 text-purple-400" />
               <span className="hidden sm:inline">رفع PDF 📥</span>
+            </button>
+          )}
+
+          {/* AI Book-to-Quiz Generator Button */}
+          {onOpenAiQuiz && (
+            <button
+              onClick={onOpenAiQuiz}
+              className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 hover:text-white border border-cyan-500/40 text-xs md:text-sm font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+              title="توليد أسئلة من كتاب بالذكاء الاصطناعي"
+            >
+              <Bot className="w-4 h-4 text-cyan-400" />
+              <span className="hidden sm:inline">توليد بالذكاء ✨</span>
             </button>
           )}
 
