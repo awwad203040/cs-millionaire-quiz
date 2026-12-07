@@ -50,9 +50,10 @@ interface AiBookQuizModalProps {
 }
 
 const GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (سريع ودقيق - موصى به)' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (تحليل أعمق للكتب العلمية)' },
-  { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (سريع وموصى به)' },
+  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash (دقة أعلى)' },
+  { id: 'gemini-3.5-pro', label: 'Gemini 3.5 Pro (للكتب العلمية المعقدة)' },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
 ];
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = {
@@ -88,6 +89,7 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
   const [aiConfig, setAiConfig] = useState<AiConfig>(() => storageService.getAiConfig());
   const [showApiKey, setShowApiKey] = useState(false);
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
+  const [geminiModels, setGeminiModels] = useState<string[]>([]);
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [statusFeedback, setStatusFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [isTestingConn, setIsTestingConn] = useState(false);
@@ -170,6 +172,12 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
     setStatusFeedback(null);
     storageService.saveAiConfig(aiConfig);
     const res = await verifyGeminiApiKey(aiConfig.geminiApiKey, aiConfig.geminiModel);
+    if (res.models && res.models.length > 0) {
+      setGeminiModels(res.models);
+    }
+    if (res.selectedModel && res.selectedModel !== aiConfig.geminiModel) {
+      updateAndSaveConfig({ geminiModel: res.selectedModel });
+    }
     setStatusFeedback({ ok: res.ok, msg: res.message });
     setIsTestingConn(false);
   };
@@ -565,7 +573,13 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
                         onChange={(e) => updateAndSaveConfig({ geminiModel: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 font-bold outline-none focus:border-cyan-400"
                       >
-                        {GEMINI_MODELS.map((m) => (
+                        {(geminiModels.length > 0
+                          ? Array.from(new Set([aiConfig.geminiModel, ...geminiModels])).map((id) => ({
+                              id,
+                              label: GEMINI_MODELS.find((m) => m.id === id)?.label || id,
+                            }))
+                          : GEMINI_MODELS
+                        ).map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.label}
                           </option>

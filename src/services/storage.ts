@@ -13,7 +13,7 @@ export const DEFAULT_PASSWORD = '9852002589';
 export const DEFAULT_AI_CONFIG: AiConfig = {
   provider: 'gemini',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: 'qwen2.5:7b',
 };
@@ -320,12 +320,17 @@ export const storageService = {
       const stored = localStorage.getItem(AI_CONFIG_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
+        const rawModel = typeof parsed?.geminiModel === 'string' ? parsed.geminiModel.trim() : '';
+        const deprecatedModels = new Set(['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
+        const resolvedModel = !rawModel || deprecatedModels.has(rawModel)
+          ? DEFAULT_AI_CONFIG.geminiModel
+          : rawModel;
         return {
           ...DEFAULT_AI_CONFIG,
           ...parsed,
           provider: parsed?.provider === 'ollama' ? 'ollama' : 'gemini',
           geminiApiKey: typeof parsed?.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
-          geminiModel: typeof parsed?.geminiModel === 'string' && parsed.geminiModel.trim() ? parsed.geminiModel.trim() : DEFAULT_AI_CONFIG.geminiModel,
+          geminiModel: resolvedModel,
           ollamaUrl: typeof parsed?.ollamaUrl === 'string' && parsed.ollamaUrl.trim() ? parsed.ollamaUrl.trim() : DEFAULT_AI_CONFIG.ollamaUrl,
           ollamaModel: typeof parsed?.ollamaModel === 'string' && parsed.ollamaModel.trim() ? parsed.ollamaModel.trim() : DEFAULT_AI_CONFIG.ollamaModel,
         };

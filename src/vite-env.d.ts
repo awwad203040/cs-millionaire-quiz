@@ -42,7 +42,7 @@ export interface ElectronAPI {
   selectBookPdf?: () => Promise<import('./types').BookPdfInspectResult>;
   inspectBookPdfBuffer?: (buffer: ArrayBuffer) => Promise<import('./types').BookPdfInspectResult>;
   checkOllamaStatus?: (ollamaUrl: string) => Promise<{ ok: boolean; models: string[]; message: string }>;
-  testGeminiKey?: (payload: { apiKey: string; model?: string }) => Promise<{ ok: boolean; message: string }>;
+  testGeminiKey?: (payload: { apiKey: string; model?: string }) => Promise<{ ok: boolean; message: string; models?: string[]; selectedModel?: string }>;
   generateAiQuestions?: (req: import('./types').AiGenerateRequest) => Promise<{ success: boolean; questions?: import('./types').Question[]; message?: string }>;
   saveQuestionsJson?: (payload: { questions: import('./types').Question[]; defaultName?: string }) => Promise<{ success: boolean; canceled?: boolean; filePath?: string; message?: string }>;
   onAiProgress?: (callback: (progress: AiProgressEvent) => void) => () => void;

@@ -1026,9 +1026,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     onChange={(e) => setAiConfig({ ...aiConfig, geminiModel: e.target.value })}
                     className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100 font-bold outline-none"
                   >
-                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (موصى به)</option>
+                    <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                    <option value="gemini-3.5-pro">gemini-3.5-pro</option>
                     <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
                   </select>
                   <button
                     type="button"
@@ -1037,6 +1038,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                       setIsTestingAi(true);
                       storageService.saveAiConfig(aiConfig);
                       const res = await verifyGeminiApiKey(aiConfig.geminiApiKey, aiConfig.geminiModel);
+                      if (res.selectedModel && res.selectedModel !== aiConfig.geminiModel) {
+                        const updated = { ...aiConfig, geminiModel: res.selectedModel };
+                        setAiConfig(updated);
+                        storageService.saveAiConfig(updated);
+                      }
                       setAiTestMsg({ ok: res.ok, text: res.message });
                       setIsTestingAi(false);
                     }}

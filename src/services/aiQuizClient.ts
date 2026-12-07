@@ -53,8 +53,8 @@ export async function checkOllamaConnection(
 
 export async function verifyGeminiApiKey(
   apiKey: string,
-  model = 'gemini-2.5-flash'
-): Promise<{ ok: boolean; message: string }> {
+  model = 'gemini-3.5-flash-lite'
+): Promise<{ ok: boolean; message: string; models?: string[]; selectedModel?: string }> {
   if (window.electronAPI?.testGeminiKey) {
     return window.electronAPI.testGeminiKey({ apiKey, model });
   }
@@ -70,7 +70,7 @@ export async function verifyGeminiApiKey(
     if (!res.ok) {
       return { ok: false, message: data?.error?.message || `خطأ (${res.status})` };
     }
-    return { ok: true, message: `المفتاح صالح والنموذج (${model}) جاهز للعمل ✅` };
+    return { ok: true, selectedModel: model, message: `المفتاح صالح والنموذج (${model}) جاهز للعمل ✅` };
   } catch {
     return { ok: false, message: 'تعذر الوصول إلى خادم Gemini. تأكد من اتصال الإنترنت.' };
   }

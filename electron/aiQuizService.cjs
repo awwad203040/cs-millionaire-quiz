@@ -233,23 +233,132 @@ async function checkOllamaStatus(ollamaUrl) {
   }
 }
 
-async function testGeminiConnection(apiKey, model = 'gemini-2.5-flash') {
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_PRIORITY_ORDER = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3-flash',
+  'gemini-3.0-flash',
+  'gemini-3.5-pro',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+];
+
+function sortGeminiModels(ids) {
+  return [...new Set(ids)].sort((a, b) => {
+    const ia = GEMINI_PRIORITY_ORDER.indexOf(a);
+    const ib = GEMINI_PRIORITY_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return b.localeCompare(a);
+  });
+}
+
+async function fetchAvailableGeminiModels(apiKey) {
+  const key = (apiKey || '').trim();
+  if (!key) return { ok: false, models: [], error: 'مفتاح API فارغ.' };
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+    { method: 'GET', signal: AbortSignal.timeout(10000) }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return {
+      ok: false,
+      models: [],
+      error: data?.error?.message || `HTTP ${res.status}`,
+    };
+  }
+  const rawModels = Array.isArray(data.models) ? data.models : [];
+  const usable = rawModels
+    .filter((m) =>
+      Array.isArray(m.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.includes('generateContent')
+    )
+    .map((m) => String(m.name || '').replace(/^models\//, ''))
+    .filter((id) => /^gemini-/i.test(id) && !/(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use)/i.test(id));
+  return { ok: true, models: sortGeminiModels(usable) };
+}
+
+function isModelUnavailableError(msg) {
+  return /no longer available|not found|not supported for generateContent|deprecated|update your code to use/i.test(msg || '');
+}
+
+function extractSuggestedModelFromError(msg, failedModel) {
+  if (!msg) return null;
+  const matches = [...msg.matchAll(/models\/([a-z0-9._-]+)/gi)].map((m) => m[1]);
+  return matches.find((id) => id && id !== failedModel) || null;
+}
+
+async function invokeGeminiGenerateContent({ apiKey, model, parts, responseMimeType, maxOutputTokens }) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const generationConfig = { temperature: 0.4 };
+  if (responseMimeType) generationConfig.responseMimeType = responseMimeType;
+  if (maxOutputTokens) generationConfig.maxOutputTokens = maxOutputTokens;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig,
+    }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+async function testGeminiConnection(apiKey, model = DEFAULT_GEMINI_MODEL) {
   const key = (apiKey || '').trim();
   if (!key) {
     return { ok: false, message: 'يرجى إدخال مفتاح Gemini API أولاً.' };
   }
-  const cleanModel = (model || 'gemini-2.5-flash').trim();
+  const requestedModel = (model || DEFAULT_GEMINI_MODEL).trim();
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}?key=${encodeURIComponent(key)}`,
-      { method: 'GET', signal: AbortSignal.timeout(10000) }
-    );
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const apiErr = data?.error?.message || `خطأ (${res.status})`;
-      return { ok: false, message: `فشل التحقق من مفتاح Gemini: ${apiErr}` };
+    const listRes = await fetchAvailableGeminiModels(key);
+    if (!listRes.ok) {
+      return { ok: false, message: `فشل التحقق من مفتاح Gemini: ${listRes.error}` };
     }
-    return { ok: true, message: `المفتاح صالح والنموذج (${cleanModel}) جاهز للعمل ✅` };
+
+    const availableModels = listRes.models.length > 0 ? listRes.models : [DEFAULT_GEMINI_MODEL];
+    const candidates = sortGeminiModels([
+      requestedModel,
+      ...GEMINI_PRIORITY_ORDER.filter((m) => availableModels.includes(m)),
+      ...availableModels,
+    ]);
+
+    for (const candidate of candidates.slice(0, 4)) {
+      const ping = await invokeGeminiGenerateContent({
+        apiKey: key,
+        model: candidate,
+        parts: [{ text: 'Reply with OK' }],
+        maxOutputTokens: 4,
+      });
+      if (ping.ok) {
+        return {
+          ok: true,
+          models: availableModels,
+          selectedModel: candidate,
+          message:
+            candidate !== requestedModel
+              ? `تم تفعيل المفتاح وتحديث النموذج تلقائياً إلى (${candidate}) ✅`
+              : `المفتاح صالح والنموذج (${candidate}) جاهز للعمل ✅`,
+        };
+      }
+      const detail = ping.data?.error?.message || `HTTP ${ping.status}`;
+      if (!isModelUnavailableError(detail)) {
+        return { ok: false, models: availableModels, message: `فشل التحقق من مفتاح Gemini: ${detail}` };
+      }
+    }
+
+    return {
+      ok: false,
+      models: availableModels,
+      message: 'تعذر العثور على نموذج Gemini متاح لهذا المفتاح حالياً.',
+    };
   } catch (err) {
     return {
       ok: false,
@@ -264,8 +373,6 @@ async function callGemini({ apiKey, model, prompt, pdfBase64 }) {
   if (!cleanKey) {
     throw new Error('مفتاح Gemini API مفقود. يرجى إدخال المفتاح في إعدادات الأداة أو لوحة المعلم.');
   }
-  const cleanModel = (model || 'gemini-2.5-flash').trim();
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
 
   const parts = [];
   if (pdfBase64) {
@@ -278,36 +385,56 @@ async function callGemini({ apiKey, model, prompt, pdfBase64 }) {
   }
   parts.push({ text: prompt });
 
-  const body = {
-    contents: [{ role: 'user', parts }],
-    generationConfig: {
-      temperature: 0.4,
+  const tried = new Set();
+  const queue = [(model || DEFAULT_GEMINI_MODEL).trim(), ...GEMINI_PRIORITY_ORDER];
+  let lastError = 'تعذر الاتصال بنموذج Gemini.';
+
+  while (queue.length > 0) {
+    const currentModel = queue.shift();
+    if (!currentModel || tried.has(currentModel)) continue;
+    tried.add(currentModel);
+
+    const result = await invokeGeminiGenerateContent({
+      apiKey: cleanKey,
+      model: currentModel,
+      parts,
       responseMimeType: 'application/json',
-    },
-  };
+    });
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(120000),
-  });
+    if (result.ok) {
+      const text = result.data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('\n')
+        .trim();
+      if (!text) {
+        throw new Error('لم يُرجع Gemini أي نص. جرّب تقليل عدد الصفحات أو تغيير النموذج.');
+      }
+      return parseJsonFromAiText(text);
+    }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = data?.error?.message || `HTTP ${res.status}`;
-    throw new Error(`خطأ من Gemini API: ${detail}`);
+    const detail = result.data?.error?.message || `HTTP ${result.status}`;
+    lastError = detail;
+    if (!isModelUnavailableError(detail)) {
+      throw new Error(`خطأ من Gemini API: ${detail}`);
+    }
+
+    // Put Google's explicitly recommended replacement first, plus live available models
+    const suggested = extractSuggestedModelFromError(detail, currentModel);
+    if (suggested && !tried.has(suggested)) {
+      queue.unshift(suggested);
+    }
+    if (tried.size === 1) {
+      const listRes = await fetchAvailableGeminiModels(cleanKey).catch(() => ({ ok: false, models: [] }));
+      if (listRes.ok && Array.isArray(listRes.models)) {
+        for (const m of listRes.models) {
+          if (!tried.has(m) && !queue.includes(m)) queue.push(m);
+        }
+      }
+    }
+    if (tried.size >= 5) break;
   }
 
-  const text = data?.candidates?.[0]?.content?.parts
-    ?.map((p) => p.text || '')
-    .join('\n')
-    .trim();
-
-  if (!text) {
-    throw new Error('لم يُرجع Gemini أي نص. جرّب تقليل عدد الصفحات أو تغيير النموذج.');
-  }
-  return parseJsonFromAiText(text);
+  throw new Error(`خطأ من Gemini API: ${lastError}`);
 }
 
 async function callOllama({ ollamaUrl, model, prompt }) {
