@@ -51,7 +51,7 @@ export const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
     setSelectedCats([]);
     setDeleteLinkedQuestions(true);
     setScope(questions.length > 0 ? 'all_questions' : 'all_categories');
-  }, [isOpen, questions.length]);
+  }, [isOpen]);
 
   const categoryCounts = useMemo(() => {
     const map = new Map<string, number>();
