@@ -293,11 +293,12 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
     }
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (overrideProvider?: AiProvider) => {
+    const activeProvider = overrideProvider || aiConfig.provider;
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (aiConfig.provider === 'gemini' && !aiConfig.geminiApiKey.trim()) {
+    if (activeProvider === 'gemini' && !aiConfig.geminiApiKey.trim()) {
       setShowSettingsPanel(true);
       setErrorMsg('يرجى إدخال مفتاح Gemini API أولاً في خانة الإعدادات بالأعلى.');
       return;
@@ -309,20 +310,26 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
       return;
     }
 
-    storageService.saveAiConfig(aiConfig);
+    const nextCfg = overrideProvider ? { ...aiConfig, provider: overrideProvider } : aiConfig;
+    if (overrideProvider) {
+      setAiConfig(nextCfg);
+    }
+    storageService.saveAiConfig(nextCfg);
     setIsGenerating(true);
     setProgressText(
-      aiConfig.provider === 'gemini'
+      activeProvider === 'gemini'
         ? 'جاري إرسال المحتوى إلى Gemini لصياغة الأسئلة...'
-        : 'جاري تشغيل النموذج المحلي (Ollama) لتوليد الأسئلة...'
+        : activeProvider === 'ollama'
+        ? 'جاري تشغيل النموذج المحلي (Ollama) لتوليد الأسئلة...'
+        : 'جاري تحليل الكتاب محلياً واستخراج الأسئلة بدون إنترنت...'
     );
 
     const res = await generateQuestionsWithAi({
-      provider: aiConfig.provider,
-      geminiApiKey: aiConfig.geminiApiKey,
-      geminiModel: aiConfig.geminiModel,
-      ollamaUrl: aiConfig.ollamaUrl,
-      ollamaModel: aiConfig.ollamaModel,
+      provider: activeProvider,
+      geminiApiKey: nextCfg.geminiApiKey,
+      geminiModel: nextCfg.geminiModel,
+      ollamaUrl: nextCfg.ollamaUrl,
+      ollamaModel: nextCfg.ollamaModel,
       filePath: bookFilePath,
       pdfBase64: bookPdfBase64,
       textContent: selectedRangeText,
@@ -463,7 +470,34 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 custom-scrollbar flex-1">
           {/* Provider Switcher */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => handleProviderChange('local_builtin')}
+              className={`p-3.5 rounded-2xl border-2 text-right transition-all flex items-start gap-3 ${
+                aiConfig.provider === 'local_builtin'
+                  ? 'bg-amber-950/50 border-amber-400 shadow-lg shadow-amber-500/15'
+                  : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+              }`}
+            >
+              <div className="p-2 rounded-xl bg-amber-500/20 text-amber-300 mt-0.5">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-xs sm:text-sm text-white">محلي مدمج (أوفلاين فوري ⚡)</span>
+                  {aiConfig.provider === 'local_builtin' && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
+                      مُفعّل
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-300 mt-1">
+                  يعمل فوراً بدون إنترنت وبدون تثبيت برامج خارجية أو مفاتيح عبر تحليل نصوص الكتاب.
+                </p>
+              </div>
+            </button>
+
             <button
               type="button"
               onClick={() => handleProviderChange('gemini')}
@@ -478,7 +512,7 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-black text-sm text-white">Gemini API (سحابي)</span>
+                  <span className="font-black text-xs sm:text-sm text-white">Gemini API (سحابي)</span>
                   {aiConfig.provider === 'gemini' && (
                     <span className="px-2 py-0.5 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-black">
                       مُفعّل
@@ -486,7 +520,7 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-300 mt-1">
-                  دقة عالية في العربية + يدعم الكتب النصية والمصوّرة (Scanned PDF) — يحتاج إنترنت أثناء التوليد فقط.
+                  ذكاء اصطناعي سحابي عالي الدقة + يدعم الكتب النصية والمصوّرة (Scanned PDF).
                 </p>
               </div>
             </button>
@@ -505,7 +539,7 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-black text-sm text-white">Ollama (محلي أوفلاين 100%)</span>
+                  <span className="font-black text-xs sm:text-sm text-white">Ollama (نموذج محلي)</span>
                   {aiConfig.provider === 'ollama' && (
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">
                       مُفعّل
@@ -513,13 +547,14 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-300 mt-1">
-                  يعمل محلياً بدون إنترنت تماماً على جهازك عبر برنامج Ollama ونماذج مثل Qwen 2.5 أو Gemma.
+                  أوفلاين عبر برنامج Ollama المحلي إذا كان مثبّتاً ويعمل على جهازك.
                 </p>
               </div>
             </button>
           </div>
 
-          {/* Connection Settings Toggle Bar */}
+          {/* Connection Settings Toggle Bar (shown for Gemini & Ollama) */}
+          {aiConfig.provider !== 'local_builtin' && (
           <div className="rounded-2xl bg-slate-950/80 border border-slate-800 overflow-hidden">
             <button
               type="button"
@@ -671,12 +706,13 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
                   <span>
                     {aiConfig.provider === 'gemini'
                       ? 'يمكنك الحصول على مفتاح Gemini API مجاناً من Google AI Studio (aistudio.google.com) وحفظه هنا أو من تبويب الذكاء الاصطناعي في لوحة المعلم.'
-                      : 'لتشغيل الذكاء الاصطناعي أوفلاين: ثبّت Ollama على جهازك ثم نفّذ الأمر (ollama pull qwen2.5:7b) مرة واحدة.'}
+                      : 'لتشغيل نموذج ذكاء اصطناعي خارجي أوفلاين: ثبّت Ollama على جهازك ثم نفّذ (ollama pull qwen2.5:7b) مرة واحدة — أو اختر "محلي مدمج" للعمل دون أي تثبيت.'}
                   </span>
                 </p>
               </div>
             )}
           </div>
+          )}
 
           {/* Book Upload / Page Range / Manual Text */}
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
@@ -883,7 +919,7 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
               />
               <button
                 type="button"
-                onClick={handleGenerate}
+                onClick={() => handleGenerate()}
                 disabled={isGenerating}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/25 transition-all disabled:opacity-50 cursor-pointer"
               >
@@ -903,9 +939,23 @@ export const AiBookQuizModal: React.FC<AiBookQuizModalProps> = ({
 
           {/* Error / Success Feedback */}
           {errorMsg && (
-            <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+            <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs font-bold flex flex-col gap-2">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+              {aiConfig.provider === 'ollama' && !isLikelyScanned && (
+                <div className="pr-6">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerate('local_builtin')}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 transition-colors shadow"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>التبديل للمولّد المحلي المدمج وتوليد الأسئلة الآن ⚡</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

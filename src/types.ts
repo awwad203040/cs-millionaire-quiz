@@ -111,7 +111,7 @@ export interface PlayerInfo {
 
 export type ScreenState = 'welcome' | 'setup' | 'game' | 'results' | 'bank';
 
-export type AiProvider = 'gemini' | 'ollama';
+export type AiProvider = 'gemini' | 'ollama' | 'local_builtin';
 
 export type AiDifficultyMode = 'mixed' | Difficulty;
 

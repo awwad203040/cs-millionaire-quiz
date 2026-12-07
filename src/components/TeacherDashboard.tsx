@@ -981,7 +981,23 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div className="space-y-3.5 bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 block">الوضع الافتراضي المفضل:</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...aiConfig, provider: 'local_builtin' as const };
+                      setAiConfig(next);
+                      storageService.saveAiConfig(next);
+                    }}
+                    className={`p-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 ${
+                      aiConfig.provider === 'local_builtin'
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-slate-950 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>محلي مدمج ⚡</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

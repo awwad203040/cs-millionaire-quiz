@@ -437,46 +437,324 @@ async function callGemini({ apiKey, model, prompt, pdfBase64 }) {
   throw new Error(`خطأ من Gemini API: ${lastError}`);
 }
 
+function buildShuffledOptions(correctOpt, distractorPool) {
+  const cleanCorrect = (correctOpt || '').replace(/\s+/g, ' ').trim();
+  const seen = new Set([cleanCorrect.toLowerCase()]);
+  const distractors = [];
+
+  for (const cand of distractorPool) {
+    const c = (cand || '').replace(/\s+/g, ' ').trim();
+    if (!c || c.length < 2 || c.length > 160) continue;
+    const key = c.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    distractors.push(c);
+    if (distractors.length >= 3) break;
+  }
+
+  const genericFallbacks = [
+    'لا ينطبق مما ورد في النص',
+    'تخزين مؤقت غير مرتبط بالمفهوم',
+    'إجراء إداري خارج نطاق الدرس',
+    'معالجة يدوية غير رقمية',
+  ];
+  for (const fb of genericFallbacks) {
+    if (distractors.length >= 3) break;
+    if (!seen.has(fb.toLowerCase())) {
+      seen.add(fb.toLowerCase());
+      distractors.push(fb);
+    }
+  }
+
+  const combined = [cleanCorrect, ...distractors.slice(0, 3)];
+  // Fisher-Yates shuffle while tracking correct answer index
+  let correctIndex = 0;
+  const indices = [0, 1, 2, 3];
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const finalOptions = indices.map((origIdx, newPos) => {
+    if (origIdx === 0) correctIndex = newPos;
+    return combined[origIdx];
+  });
+  return { options: finalOptions, correctIndex };
+}
+
+/**
+ * 100% Built-in Offline Book-to-MCQ Generator (zero internet, zero external software).
+ * Extracts definitions, key-value terms, functions, classifications, and fill-in-the-blank facts.
+ */
+function generateOfflineRuleBasedQuestions({
+  textContent,
+  questionCount,
+  categoryName,
+  difficultyMode,
+}) {
+  const cleanedLines = (textContent || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) =>
+      l.length >= 12 &&
+      !/^\[صفحة\s*\d+\]$/.test(l) &&
+      !/^--\s*\d+\s*of\s*\d+\s*--$/i.test(l) &&
+      !/^(?:صفحة|page)\s*\d+$/i.test(l)
+    );
+
+  // Build clean sentences preserving line breaks for structured items
+  const rawSentences = [];
+  for (const line of cleanedLines) {
+    const parts = line.split(/(?<=[\.!\؟؛])\s+/).map((s) => s.trim()).filter(Boolean);
+    for (const p of parts) {
+      if (p.length >= 18 && p.length <= 260) {
+        rawSentences.push(p.replace(/^[\-\•\*●▪►\d\.\)\:]+\s*/, '').trim());
+      }
+    }
+  }
+
+  const defEntries = [];   // { term, desc, source }
+  const funcEntries = [];  // { subject, action, source }
+  const listEntries = [];  // { topic, items, source }
+  const keyTerms = [];     // distinct short terms for blank-filling distractors
+
+  for (const s of rawSentences) {
+    // 1. Colon pairs: "المفهوم: الشرح"
+    const colonMatch = s.match(/^([^:]{3,55}?)\s*:\s*([^:]{10,150})$/);
+    if (colonMatch) {
+      const term = colonMatch[1].trim();
+      const desc = colonMatch[2].replace(/[\.؛]+$/, '').trim();
+      if (term.split(/\s+/).length <= 7 && !/^\d+$/.test(term)) {
+        defEntries.push({ term, desc, source: s });
+        keyTerms.push(term);
+        continue;
+      }
+    }
+
+    // 2. Explicit definition verbs
+    const defMatch = s.match(
+      /^(.{3,50}?)\s+(?:هو|هي|يعني|تعني|عبارة عن|يُعرّف بأنه|تُعرف بأنها|يمثل|تمثل)\s+(.{8,140})$/
+    );
+    if (defMatch) {
+      const term = defMatch[1].replace(/^(?:إن|أن|فإن|حيث)\s+/, '').trim();
+      const desc = defMatch[2].replace(/[\.؛]+$/, '').trim();
+      if (term.split(/\s+/).length <= 7 && desc.length >= 8) {
+        defEntries.push({ term, desc, source: s });
+        keyTerms.push(term);
+        continue;
+      }
+    }
+
+    // 3. Purpose / Function statements
+    const funcMatch = s.match(
+      /^(.{3,50}?)\s+(يستخدم في|يستخدم ل|تستخدم في|تستخدم ل|يساعد على|تساعد على|يهدف إلى|تهدف إلى|يقوم ب|تقوم ب)\s*(.{8,140})$/
+    );
+    if (funcMatch) {
+      const subject = funcMatch[1].trim();
+      const action = `${funcMatch[2]} ${funcMatch[3]}`.replace(/[\.؛]+$/, '').trim();
+      if (subject.split(/\s+/).length <= 7) {
+        funcEntries.push({ subject, action, source: s });
+        keyTerms.push(subject);
+        continue;
+      }
+    }
+
+    // 4. Classification / Lists
+    const listMatch = s.match(
+      /^(.{3,55}?)\s+(?:من أنواع|من أمثلة|ينقسم إلى|تنقسم إلى|تشمل|يشمل|يتكون من|تتكون من)\s+(.{10,160})$/
+    );
+    if (listMatch) {
+      const topic = listMatch[1].trim();
+      const items = listMatch[2]
+        .replace(/[\.؛]+$/, '')
+        .split(/\s*[،,\/]\s*|\s+و(?=[أ-يA-Za-z]{3,})/)
+        .map((x) => x.trim())
+        .filter((x) => x.length >= 3 && x.length <= 50);
+      if (items.length >= 2) {
+        listEntries.push({ topic, items, source: s });
+        items.forEach((it) => keyTerms.push(it));
+      }
+    }
+
+    // Collect parenthetical terms e.g. "البت (Bit)" or quoted terms
+    const parenMatches = [...s.matchAll(/([أ-يA-Za-z0-9\-\s]{3,30})\s*\(([A-Za-z0-9\-\s]{2,25})\)/g)];
+    for (const pm of parenMatches) {
+      keyTerms.push(`${pm[1].trim()} (${pm[2].trim()})`);
+    }
+  }
+
+  const allDescPool = [...defEntries.map((d) => d.desc), ...funcEntries.map((f) => f.action)];
+  const allTermPool = [...new Set([...keyTerms, ...defEntries.map((d) => d.term), ...funcEntries.map((f) => f.subject)])];
+
+  const candidateQs = [];
+  const usedStems = new Set();
+  const diffCycle = ['easy', 'medium', 'hard', 'expert'];
+
+  const pushCandidate = (question, correctOpt, distractorPool, explanation) => {
+    const stemKey = question.toLowerCase();
+    if (usedStems.has(stemKey)) return;
+    const { options, correctIndex } = buildShuffledOptions(correctOpt, distractorPool);
+    if (new Set(options.map((o) => o.toLowerCase())).size < 4) return;
+    usedStems.add(stemKey);
+
+    const idx = candidateQs.length;
+    const diff =
+      difficultyMode && difficultyMode !== 'mixed' && DIFFICULTY_POINTS[difficultyMode]
+        ? difficultyMode
+        : diffCycle[idx % diffCycle.length];
+
+    candidateQs.push({
+      id: `local-${Date.now()}-${idx + 1}-${Math.random().toString(36).slice(2, 6)}`,
+      category: categoryName || 'أسئلة من الكتاب',
+      difficulty: diff,
+      question,
+      options,
+      correctAnswerIndex: correctIndex,
+      explanation: `المرجع في الكتاب: ${explanation}`,
+      points: DIFFICULTY_POINTS[diff] || 200,
+    });
+  };
+
+  // Generate definition questions (forward & reverse)
+  for (let i = 0; i < defEntries.length && candidateQs.length < questionCount; i++) {
+    const entry = defEntries[i];
+    const otherDescs = allDescPool.filter((d) => d !== entry.desc);
+    pushCandidate(
+      `ما المقصود بـ «${entry.term}»؟`,
+      entry.desc,
+      otherDescs,
+      entry.source
+    );
+    if (candidateQs.length >= questionCount) break;
+    if (i % 2 === 1 && allTermPool.length >= 4) {
+      const otherTerms = allTermPool.filter((t) => t !== entry.term);
+      pushCandidate(
+        `ما المصطلح الذي يُعرّف بأنه: «${entry.desc}»؟`,
+        entry.term,
+        otherTerms,
+        entry.source
+      );
+    }
+  }
+
+  // Generate function / purpose questions
+  for (const f of funcEntries) {
+    if (candidateQs.length >= questionCount) break;
+    const otherFuncs = allDescPool.filter((d) => d !== f.action);
+    pushCandidate(
+      `ما الوظيفة أو الاستخدام الصحيح لـ «${f.subject}»؟`,
+      f.action,
+      otherFuncs,
+      f.source
+    );
+  }
+
+  // Generate list / classification questions
+  for (const l of listEntries) {
+    if (candidateQs.length >= questionCount) break;
+    const correctItem = l.items[0];
+    const distractorItems = allTermPool.filter((t) => !l.items.includes(t) && t !== l.topic);
+    pushCandidate(
+      `أيٌّ مما يلي يُعد ضمن مكونات أو أمثلة «${l.topic}»؟`,
+      correctItem,
+      distractorItems,
+      l.source
+    );
+  }
+
+  // Fallback: informative fill-in-the-blank MCQs from rich textbook sentences
+  if (candidateQs.length < questionCount) {
+    for (const s of rawSentences) {
+      if (candidateQs.length >= questionCount) break;
+      if (s.length < 30 || s.length > 165) continue;
+
+      // Prefer blanking a known term inside the sentence, or a 5+ char key word
+      let targetTerm = allTermPool.find((t) => t.length >= 4 && t.length <= 35 && s.includes(t));
+      if (!targetTerm) {
+        const words = s.split(/\s+/).filter((w) => /^[أ-يA-Za-z]{5,24}$/.test(w));
+        if (words.length >= 4) {
+          targetTerm = words[Math.floor(words.length / 2)];
+        }
+      }
+      if (!targetTerm) continue;
+
+      const blanked = s.replace(targetTerm, ' ( ........ ) ');
+      if (blanked === s) continue;
+      const otherTerms = allTermPool.filter((t) => t !== targetTerm && !s.includes(t));
+      pushCandidate(
+        `أكمل العبارة التالية وفقاً لمحتوى الكتاب:\n«${blanked}»`,
+        targetTerm,
+        otherTerms,
+        s
+      );
+    }
+  }
+
+  return candidateQs.slice(0, questionCount);
+}
+
 async function callOllama({ ollamaUrl, model, prompt }) {
   const baseUrl = cleanEndpointUrl(ollamaUrl);
-  const cleanModel = (model || 'qwen2.5:7b').trim();
+  let cleanModel = (model || 'qwen2.5:7b').trim();
 
-  const res = await fetch(`${baseUrl}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: cleanModel,
-      stream: false,
-      format: 'json',
-      options: {
-        temperature: 0.35,
-      },
-      messages: [
-        {
-          role: 'system',
-          content: 'أنت مساعد تعليمي متخصص يُرجع مخرجات JSON صالحة فقط لأسئلة اختيار من متعدد باللغة العربية.',
-        },
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(180000),
-  });
+  const sendChat = async (targetModel) => {
+    let res;
+    try {
+      res = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: targetModel,
+          stream: false,
+          format: 'json',
+          options: { temperature: 0.35 },
+          messages: [
+            {
+              role: 'system',
+              content: 'أنت مساعد تعليمي متخصص يُرجع مخرجات JSON صالحة فقط لأسئلة اختيار من متعدد باللغة العربية.',
+            },
+            {
+              role: 'user',
+              content: prompt,
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(180000),
+      });
+    } catch {
+      throw new Error(
+        `تعذر الاتصال بخادم Ollama المحلي (${baseUrl}). تأكد من تثبيت وتشغيل برنامج Ollama على جهازك أولاً، أو اختر وضع «المولّد المحلي المدمج ⚡» الذي يعمل أوفلاين بدون برامج إضافية.`
+      );
+    }
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  };
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = data?.error || `HTTP ${res.status}`;
+  let result = await sendChat(cleanModel);
+  if (!result.ok) {
+    const detail = result.data?.error || `HTTP ${result.status}`;
+    if (/not found|try pulling/i.test(detail)) {
+      const statusRes = await checkOllamaStatus(baseUrl);
+      if (statusRes.ok && statusRes.models.length > 0) {
+        result = await sendChat(statusRes.models[0]);
+      }
+    }
+  }
+
+  if (!result.ok) {
+    const detail = result.data?.error || `HTTP ${result.status}`;
     throw new Error(`خطأ من Ollama المحلي: ${detail}`);
   }
 
-  const text = data?.message?.content || data?.response || '';
+  const text = result.data?.message?.content || result.data?.response || '';
   return parseJsonFromAiText(text);
 }
 
 async function generateAiQuestions(req, onProgress) {
-  const provider = req.provider === 'ollama' ? 'ollama' : 'gemini';
+  const provider =
+    req.provider === 'ollama' || req.provider === 'local_builtin'
+      ? req.provider
+      : 'gemini';
   const totalCount = Math.max(1, Math.min(150, Number(req.questionCount) || 15));
   const categoryName = (req.categoryName || 'أسئلة من الكتاب').trim();
   const subjectName = (req.subjectName || 'المسابقة').trim();
@@ -484,6 +762,32 @@ async function generateAiQuestions(req, onProgress) {
   const customPrompt = req.customPrompt || '';
 
   let allGenerated = [];
+
+  if (provider === 'local_builtin') {
+    if (req.useScannedPdf) {
+      throw new Error(
+        'ملف الـ PDF يبدو مصوراً (صور بدون نص قابل للنسخ). المولّد المحلي المدمج يحتاج نصاً قابلاً للقراءة؛ يمكنك لصق نص الدرس يدوياً أو استخدام وضع Gemini السحابي للكتب المصورة.'
+      );
+    }
+    const sourceText = (req.textContent || '').trim();
+    if (sourceText.length < 40) {
+      throw new Error('النص المستخرج من النطاق المحدد قصير جداً لتوليد أسئلة. جرّب توسيع نطاق الصفحات أو لصق نص أطول.');
+    }
+    if (onProgress) {
+      onProgress({
+        currentBatch: 1,
+        totalBatches: 1,
+        generatedCount: 0,
+        message: 'جاري تحليل نصوص الكتاب محلياً واستخراج الأسئلة بدون إنترنت...',
+      });
+    }
+    return generateOfflineRuleBasedQuestions({
+      textContent: sourceText,
+      questionCount: totalCount,
+      categoryName,
+      difficultyMode,
+    });
+  }
 
   if (req.useScannedPdf) {
     if (provider === 'ollama') {

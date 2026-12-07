@@ -331,7 +331,7 @@ export const storageService = {
         return {
           ...DEFAULT_AI_CONFIG,
           ...parsed,
-          provider: parsed?.provider === 'ollama' ? 'ollama' : 'gemini',
+          provider: parsed?.provider === 'ollama' || parsed?.provider === 'local_builtin' ? parsed.provider : 'gemini',
           geminiApiKey: typeof parsed?.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
           geminiModel: resolvedModel,
           ollamaUrl: typeof parsed?.ollamaUrl === 'string' && parsed.ollamaUrl.trim() ? parsed.ollamaUrl.trim() : DEFAULT_AI_CONFIG.ollamaUrl,
