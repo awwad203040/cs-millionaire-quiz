@@ -16,6 +16,7 @@ import { TeacherDashboard } from './components/TeacherDashboard';
 import { JoinGameModal } from './components/JoinGameModal';
 import { PdfUploadModal } from './components/PdfUploadModal';
 import { AiBookQuizModal } from './components/AiBookQuizModal';
+import { BulkDeleteModal } from './components/BulkDeleteModal';
 import { extractUniqueCategories } from './services/pdfParser';
 
 export function isCategoryMatching(qCategory: string, selectedCategory: string): boolean {
@@ -84,6 +85,7 @@ export const App: React.FC = () => {
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [isPdfUploadModalOpen, setIsPdfUploadModalOpen] = useState(false);
   const [isAiQuizModalOpen, setIsAiQuizModalOpen] = useState(false);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [lastGameHistory, setLastGameHistory] = useState<AnswerHistoryRecord[]>([]);
   const [registeredPlayers, setRegisteredPlayers] = useState<PlayerInfo[]>([]);
 
@@ -473,6 +475,25 @@ export const App: React.FC = () => {
     storageService.saveSubjectName(newSub);
   };
 
+  const handleApplyBulkDelete = (nextQuestions: Question[], nextCategories: string[]) => {
+    setQuestionsBank(nextQuestions);
+    setCategories(nextCategories);
+    storageService.saveQuestions(nextQuestions);
+    storageService.saveCategories(nextCategories);
+
+    // Keep all existing game settings untouched except filtering removed categories from selectedCategories
+    const updatedSelectedCats = settings.selectedCategories.filter((sel) =>
+      nextCategories.some((nc) => isCategoryMatching(nc, sel))
+    );
+    const updatedSettings: GameSettings = {
+      ...settings,
+      selectedCategories: updatedSelectedCats,
+    };
+    setSettings(updatedSettings);
+    storageService.saveSettings(updatedSettings);
+    setGameQuestions(prepareSessionQuestions(nextQuestions, updatedSettings));
+  };
+
   return (
     <div className="h-screen bg-game-dark text-slate-100 flex flex-col select-none overflow-hidden">
       
@@ -526,6 +547,7 @@ export const App: React.FC = () => {
             onUpdateCategories={handleUpdateCategories}
             onUpdateQuestions={handleUpdateQuestionsBank}
             onOpenPdfUpload={handleOpenPdfUploadRequest}
+            onOpenBulkDelete={() => setIsBulkDeleteModalOpen(true)}
           />
         )}
 
@@ -569,6 +591,7 @@ export const App: React.FC = () => {
             onBack={() => setCurrentScreen('welcome')}
             onOpenPdfUpload={handleOpenPdfUploadRequest}
             onOpenAiQuiz={handleOpenAiQuizRequest}
+            onOpenBulkDelete={() => setIsBulkDeleteModalOpen(true)}
             subjectName={subjectName}
             onUpdateSubjectName={handleUpdateSubjectName}
           />
@@ -609,6 +632,7 @@ export const App: React.FC = () => {
         subjectName={subjectName}
         onUpdateSubjectName={handleUpdateSubjectName}
         onOpenAiQuizGenerator={() => setIsAiQuizModalOpen(true)}
+        onOpenBulkDelete={() => setIsBulkDeleteModalOpen(true)}
         onUpdateTeamName={(teamId, newName) => {
           if (teamId === 'teamA') {
             setTeamA(prev => ({ ...prev, name: newName }));
@@ -647,6 +671,17 @@ export const App: React.FC = () => {
         currentQuestionsCount={questionsBank.length}
         availableCategories={categories}
         currentSubjectName={subjectName}
+      />
+
+      {/* Bulk Delete Questions / Categories Modal */}
+      <BulkDeleteModal
+        isOpen={isBulkDeleteModalOpen}
+        onClose={() => setIsBulkDeleteModalOpen(false)}
+        questions={questionsBank}
+        categories={categories}
+        onApplyDelete={handleApplyBulkDelete}
+        onOpenPdfUpload={() => setIsPdfUploadModalOpen(true)}
+        onOpenAiQuiz={() => setIsAiQuizModalOpen(true)}
       />
 
     </div>

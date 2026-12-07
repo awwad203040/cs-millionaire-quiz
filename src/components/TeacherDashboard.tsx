@@ -32,6 +32,7 @@ interface TeacherDashboardProps {
   onUpdateSubjectName?: (name: string) => void;
   onUpdateTeamName?: (teamId: TeamId, newName: string) => void;
   onOpenAiQuizGenerator?: () => void;
+  onOpenBulkDelete?: () => void;
 }
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
@@ -56,6 +57,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   onUpdateSubjectName,
   onUpdateTeamName,
   onOpenAiQuizGenerator,
+  onOpenBulkDelete,
 }) => {
   // Tabs: 'controls' | 'categories' | 'security' | 'ai'
   const [activeTab, setActiveTab] = useState<'controls' | 'categories' | 'security' | 'ai'>('controls');
@@ -696,9 +698,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
             {/* Categories List */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                قائمة الأقسام الحالية (تعديل الأسماء أو الحذف):
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  قائمة الأقسام الحالية (تعديل الأسماء أو الحذف):
+                </h4>
+                {onOpenBulkDelete && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenBulkDelete();
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                    <span>حذف جميع الأسئلة أو الأقسام 🗑️</span>
+                  </button>
+                )}
+              </div>
 
               <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
                 {categories.map((cat, index) => {

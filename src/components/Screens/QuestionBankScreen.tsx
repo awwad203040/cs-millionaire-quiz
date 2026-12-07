@@ -17,6 +17,7 @@ interface QuestionBankScreenProps {
   onUpdateCategories?: (cats: string[]) => void;
   onOpenPdfUpload?: () => void;
   onOpenAiQuiz?: () => void;
+  onOpenBulkDelete?: () => void;
   subjectName?: string;
   onUpdateSubjectName?: (name: string) => void;
 }
@@ -25,9 +26,11 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
   questions,
   onUpdateQuestions,
   onBack,
-  categories = CATEGORIES,
+  categories = CATEGORIES as unknown as string[],
+  onUpdateCategories,
   onOpenPdfUpload,
   onOpenAiQuiz,
+  onOpenBulkDelete,
   subjectName = 'الحاسب الآلي',
   onUpdateSubjectName,
 }) => {
@@ -65,7 +68,7 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
 
   const handleOpenAddModal = () => {
     setEditingQuestion(null);
-    setFormCategory(categories[0] || CATEGORIES[0]);
+    setFormCategory(categories[0] || '');
     setFormDifficulty('medium');
     setFormQuestion('');
     setFormOptions(['', '', '', '']);
@@ -173,6 +176,9 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
       updated = [newQuestionObj, ...questions];
     }
 
+    if (onUpdateCategories && newQuestionObj.category && !categories.includes(newQuestionObj.category)) {
+      onUpdateCategories([...categories, newQuestionObj.category]);
+    }
     storageService.saveQuestions(updated);
     onUpdateQuestions(updated);
     setIsModalOpen(false);
@@ -380,6 +386,17 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
             <Upload className="w-4 h-4 text-emerald-400" />
             <span>استيراد JSON</span>
           </button>
+
+          {onOpenBulkDelete && (
+            <button
+              onClick={onOpenBulkDelete}
+              className="px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 hover:text-white text-xs font-bold flex items-center gap-1.5 border border-rose-500/40 transition-colors shadow-sm"
+              title="حذف جميع الأسئلة أو الأقسام (أو أقسام محددة) وحفظ التغيير لإضافة أسئلة جديدة"
+            >
+              <Trash2 className="w-4 h-4 text-rose-400" />
+              <span>حذف الأسئلة / الأقسام 🗑️</span>
+            </button>
+          )}
 
           <button
             onClick={handleResetToDefault}
@@ -667,14 +684,19 @@ export const QuestionBankScreen: React.FC<QuestionBankScreenProps> = ({
               {/* Category & Difficulty */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-bold text-slate-300 block mb-1">المجال الدراسي:</label>
-                  <select
+                  <label className="font-bold text-slate-300 block mb-1">القسم / المجال الدراسي:</label>
+                  <input
+                    type="text"
+                    list="qb-categories-datalist"
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100"
-                  >
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                    placeholder="اختر قسماً أو اكتب اسم قسم جديد..."
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-400"
+                    required
+                  />
+                  <datalist id="qb-categories-datalist">
+                    {categories.map(c => <option key={c} value={c} />)}
+                  </datalist>
                 </div>
 
                 <div>

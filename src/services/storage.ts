@@ -56,9 +56,9 @@ export const storageService = {
   getCategories(): string[] {
     try {
       const stored = localStorage.getItem(CATEGORIES_KEY);
-      if (stored) {
+      if (stored !== null) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       }
@@ -129,9 +129,12 @@ export const storageService = {
   getQuestions(): Question[] {
     try {
       const stored = localStorage.getItem(QUESTIONS_KEY);
-      if (stored) {
+      if (stored !== null) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
+          if (parsed.length === 0) {
+            return [];
+          }
           const cleaned = parsed.map(q => ({
             ...q,
             question: cleanQuestion(q.question),
@@ -152,7 +155,7 @@ export const storageService = {
     } catch (e) {
       console.error('Failed to load questions from storage', e);
     }
-    // Default fallback
+    // Default fallback (first run only)
     this.saveQuestions(DEFAULT_QUESTIONS);
     return DEFAULT_QUESTIONS;
   },

@@ -21,6 +21,7 @@ interface SetupScreenProps {
   onUpdateCategories?: (newCategories: string[]) => void;
   onUpdateQuestions?: (newQuestions: Question[]) => void;
   onOpenPdfUpload?: () => void;
+  onOpenBulkDelete?: () => void;
 }
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
@@ -36,6 +37,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   onUpdateCategories,
   onUpdateQuestions,
   onOpenPdfUpload,
+  onOpenBulkDelete,
 }) => {
   const [settings, setSettings] = useState<GameSettings>(initialSettings);
   const [teamA, setTeamA] = useState(defaultTeamA);
@@ -395,6 +397,17 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 >
                   <FileText className="w-3.5 h-3.5 text-purple-200" />
                   <span>رفع ملف أسئلة PDF واستبدالها 📥</span>
+                </button>
+              )}
+              {onOpenBulkDelete && (
+                <button
+                  type="button"
+                  onClick={onOpenBulkDelete}
+                  className="text-xs font-bold text-rose-200 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 transition-all flex items-center gap-1.5 cursor-pointer"
+                  title="حذف جميع الأسئلة أو الأقسام (أو أقسام محددة) وحفظ التغيير"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                  <span>حذف الأسئلة / الأقسام 🗑️</span>
                 </button>
               )}
               <button
