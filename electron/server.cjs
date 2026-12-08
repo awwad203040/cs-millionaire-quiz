@@ -4,6 +4,7 @@ const dns = require('dns');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
+const { spawn } = require('child_process');
 const { WebSocketServer } = require('ws');
 
 let server = null;
@@ -969,8 +970,8 @@ async function verifyAndPublishTunnelUrl(candidateUrl, attemptId, localPort) {
   tunnelStatus = 'verifying';
   let sysHttpsSuccessCount = 0;
 
-  // Poll up to ~25 seconds until global DNS propagates and HTTPS /ping responds 200 OK
-  for (let i = 1; i <= 20; i++) {
+  // Poll up to ~45 seconds until global DNS propagates and HTTPS /ping responds 200 OK
+  for (let i = 1; i <= 36; i++) {
     await new Promise((r) => setTimeout(r, 1250));
     if (isServerStopping || attemptId !== tunnelAttemptId) return;
 
@@ -989,7 +990,7 @@ async function verifyAndPublishTunnelUrl(candidateUrl, attemptId, localPort) {
     }
 
     // Publish only when HTTPS ping succeeds AND public DNS propagated (or system DNS+HTTPS succeeded stably if UDP 53 is firewalled)
-    if ((pubDnsOk && httpsOk) || (i >= 5 && sysHttpsSuccessCount >= 2)) {
+    if ((pubDnsOk && httpsOk) || (i >= 4 && sysHttpsSuccessCount >= 2)) {
       console.log(`Online Cloudflare tunnel verified & ready (attempt #${i}):`, candidateUrl);
       onlineUrl = candidateUrl;
       tunnelStatus = 'ready';
@@ -1021,26 +1022,44 @@ function startOnlineTunnel(localPort) {
       tunnelStatus = 'error';
       return;
     }
-    const { use, Tunnel } = require('cloudflared');
-    use(binPath);
 
     stopTunnelProcess();
     const myAttemptId = tunnelAttemptId;
     tunnelStatus = 'connecting';
 
-    // Explicitly bind to 127.0.0.1 IPv4 loopback and use http2 over TCP/443 for maximum router/school compatibility
-    tunnel = Tunnel.quick(`http://127.0.0.1:${localPort}`, {
-      '--protocol': 'http2',
-      '--no-autoupdate': true,
-    });
+    // Spawn cloudflared.exe directly (avoids missing npm wrapper inside ASAR) over HTTP/2 TCP/443
+    const proc = spawn(
+      binPath,
+      ['tunnel', '--url', `http://127.0.0.1:${localPort}`, '--protocol', 'http2', '--no-autoupdate'],
+      { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }
+    );
 
-    tunnel.on('url', (u) => {
-      if (isServerStopping || myAttemptId !== tunnelAttemptId) return;
-      console.log('Cloudflare tunnel URL generated (verifying DNS/HTTPS before showing QR):', u);
-      verifyAndPublishTunnelUrl(u, myAttemptId, localPort);
-    });
+    tunnel = {
+      process: proc,
+      stop: () => {
+        try {
+          if (!proc.killed) proc.kill('SIGKILL');
+        } catch (e) {}
+      },
+    };
 
-    tunnel.on('error', (err) => {
+    let urlFound = false;
+    const handleChunk = (chunk) => {
+      if (urlFound || isServerStopping || myAttemptId !== tunnelAttemptId) return;
+      const text = chunk ? chunk.toString('utf8') : '';
+      const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      if (match && match[0]) {
+        urlFound = true;
+        const u = match[0];
+        console.log('Cloudflare tunnel URL generated (verifying DNS/HTTPS before showing QR):', u);
+        verifyAndPublishTunnelUrl(u, myAttemptId, localPort);
+      }
+    };
+
+    if (proc.stdout) proc.stdout.on('data', handleChunk);
+    if (proc.stderr) proc.stderr.on('data', handleChunk);
+
+    proc.on('error', (err) => {
       if (myAttemptId !== tunnelAttemptId) return;
       console.error('Cloudflare tunnel error:', err);
       onlineUrl = null;
@@ -1050,7 +1069,7 @@ function startOnlineTunnel(localPort) {
       }
     });
 
-    tunnel.on('exit', (code, signal) => {
+    proc.on('exit', (code, signal) => {
       if (myAttemptId !== tunnelAttemptId) return;
       console.warn(`Cloudflare tunnel process exited (code: ${code}, signal: ${signal}).`);
       onlineUrl = null;

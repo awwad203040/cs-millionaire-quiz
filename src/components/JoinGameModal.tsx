@@ -152,11 +152,11 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
     // Initial fetch
     fetchServerInfo();
 
-    // Poll every 1.5 seconds while waiting for verified Cloudflare tunnel (up to 25 tries = ~37s)
+    // Poll every 1.5 seconds while waiting for verified Cloudflare tunnel (up to 40 tries = ~60s)
     pollInterval = setInterval(async () => {
       pollCount++;
       const gotOnline = await fetchServerInfo();
-      if (gotOnline || pollCount > 25) {
+      if (gotOnline || pollCount > 40) {
         if (pollInterval) clearInterval(pollInterval);
       }
     }, 1500);
@@ -196,7 +196,11 @@ export const JoinGameModal: React.FC<JoinGameModalProps> = ({
         generateQr(onlineUrl);
       } else {
         setQrDataUrl('');
-        setIsLoading(tunnelStatus !== 'error');
+        setIsLoading(true);
+        if (tunnelStatus === 'error' && window.electronAPI?.restartTunnel) {
+          setTunnelStatus('connecting');
+          window.electronAPI.restartTunnel().catch(() => {});
+        }
       }
     } else {
       if (localUrl && !localUrl.includes('localhost') && !localUrl.includes('127.0.0.1')) {
