@@ -252,10 +252,10 @@ ipcMain.handle('download-pdf', async (event, options = {}) => {
   // If questions are provided, check if it's the 190 CS bank
   const isDefault190 = (!activeCustom && (!questions || qCount === 190));
 
+  // Always generate from the CURRENT questions when provided, so deleted or
+  // replaced questions never leak from a previously uploaded bank PDF.
   let sourcePath = null;
-  if (!isDefault190 && activeCustom && fs.existsSync(activeCustom)) {
-    sourcePath = activeCustom;
-  } else if (isDefault190) {
+  if (!(questions && questions.length > 0) && isDefault190) {
     sourcePath = getPdfSourcePath();
   }
 
@@ -310,12 +310,7 @@ ipcMain.handle('open-pdf', async (event, customPath, options = {}) => {
   const activeCustom = getActiveCustomPdfPath();
   const isDefault190 = (!activeCustom && (!questions || qCount === 190));
 
-  if (!isDefault190 && activeCustom && fs.existsSync(activeCustom)) {
-    await shell.openPath(activeCustom);
-    return { success: true, filePath: activeCustom };
-  }
-
-  if (isDefault190) {
+  if (isDefault190 && !(questions && questions.length > 0)) {
     const defPath = getPdfSourcePath();
     if (defPath && fs.existsSync(defPath)) {
       await shell.openPath(defPath);
