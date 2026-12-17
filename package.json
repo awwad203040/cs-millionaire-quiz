@@ -61,6 +61,7 @@
     "cloudflared": "^0.7.3",
     "lucide-react": "^1.16.0",
     "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^5.4.296",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -42,6 +42,36 @@ const deduceSubjectName = (name: string): string => {
   return clean.trim() || 'المسابقة';
 };
 
+async function extractPdfTextInBrowser(arrayBuf: ArrayBuffer): Promise<string> {
+  const pdfjs: any = await import('pdfjs-dist');
+  const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(arrayBuf) }).promise;
+  const pages: string[] = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const lines = new Map<number, { x: number; str: string }[]>();
+    for (const item of tc.items as any[]) {
+      if (!item.str || !item.str.trim()) continue;
+      const y = Math.round(item.transform[5] / 3.5) * 3.5;
+      if (!lines.has(y)) lines.set(y, []);
+      lines.get(y)!.push({ x: item.transform[4], str: item.str });
+    }
+    const pageText = Array.from(lines.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(([, items]) => {
+        const hasArabic = items.some((i) => /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(i.str));
+        items.sort((a, b) => (hasArabic ? b.x - a.x : a.x - b.x));
+        return items.map((i) => i.str.trim()).filter(Boolean).join(' ');
+      })
+      .filter(Boolean)
+      .join('\n');
+    pages.push(pageText);
+  }
+  return pages.join('\n');
+}
+
 export const PdfUploadModal: React.FC<PdfUploadModalProps> = ({
   isOpen,
   onClose,
@@ -258,7 +288,9 @@ export const PdfUploadModal: React.FC<PdfUploadModalProps> = ({
             setErrorMsg(res.message || 'فشل استخراج النصوص من ملف PDF');
           }
         } else {
-          const text = await file.text();
+          // Browser (no Electron): extract real PDF text with pdf.js instead of
+          // reading the binary file as raw text, which yielded no questions.
+          const text = await extractPdfTextInBrowser(arrayBuf);
           setRawText(text);
           handleProcessText(text);
         }

@@ -181,8 +181,14 @@ function isNoiseOrFooterLine(line: string): boolean {
   if (/file:\/\/\//i.test(line)) return true;
   // Chrome/browser printed header containing date/time stamp like "28/10/2026، 7:47 ص"
   if (/\d{1,2}\/\d{1,2}\/\d{2,4}.*\d{1,2}:\d{2}/.test(line)) return true;
-  // App / document header banners
-  if (/تحد[ييا]\s*([ييا]\s*)?ال?عباقرة|مصطفى\s*عو[اآ]د|بنك\s*ال[أاإآ]سئلة|صفحة\s*\d+|\d+\s*صفحة|ﺔﺤﻔﺻ|إجمالي\s*الأسئلة|يلامجإ|عدد\s*الأقسام|دليل\s*المسابقة/i.test(line)) return true;
+  // App / document header banners (never swallow a real question/option line that
+  // merely mentions the bank/program name or a page number)
+  const looksLikeQuestionOrOption =
+    /[؟?]/.test(line) ||
+    /^(?:#?\d+|س(?:ؤال)?\s*\d+|q(?:uestion)?\s*\d+)/i.test(line) ||
+    /^[\(\[]?\s*[أإآابجدهA-Da-d]\s*(?:[\)\(\]\[\.\-\:\/،]|\s+\S)/.test(line);
+  if (!looksLikeQuestionOrOption &&
+      /تحد[ييا]\s*([ييا]\s*)?ال?عباقرة|مصطفى\s*عو[اآ]د|بنك\s*ال[أاإآ]سئلة|صفحة\s*\d+|\d+\s*صفحة|ﺔﺤﻔﺻ|إجمالي\s*الأسئلة|يلامجإ|عدد\s*الأقسام|دليل\s*المسابقة/i.test(line)) return true;
   // Subtitle lines describing quiz rules/color legend (only if not starting with question number)
   if (!/^(?:#?\d+|س\s*\d+|سؤال)/.test(line) &&
       /(?:اختيار\s*من\s*متعدد|الإجابة\s*الصحيحة\s*ملونة|الإجابات\s*الصحيحة\s*محددة|باللون\s*الأخضر)/.test(line) &&
@@ -363,11 +369,24 @@ function matchQuestionStart(line: string): { qNum: number | null; text: string; 
 /**
  * Match a single option line (supports أ( / أ) / أ. / أ- / أ / (أ) / ... (أ / A-D / 1-4).
  */
+/**
+ * Removes a glued correct-answer marker phrase ('✓الإجابةالصحيحة ب ...' -> 'ب ...')
+ * that PDF extraction often merges into the following option's cell.
+ */
+function stripCorrectAnswerPhrase(line: string): string {
+  return line
+    .replace(/^[✅✓✔☑\s]*/, '')
+    .replace(/^(?:ال)?إجابة\s*(?:ال)?صحيحة\s*/i, '')
+    .replace(/^ﺔﺤﯿﺤﺼﻟا\s*ﺔﺑﺎﺟﻹا\s*/, '')
+    .trim();
+}
+
 function matchSingleOption(
   line: string,
   letterMap: Record<string, number>,
   allowNumbered: boolean
 ): { idx: number; text: string; isCorrect: boolean } | null {
+  line = stripCorrectAnswerPhrase(line);
   const isCorrect =
     line.includes('✅') ||
     line.includes('✓') ||
@@ -387,6 +406,12 @@ function matchSingleOption(
     if (m && letterMap[m[1]] !== undefined) {
       return { idx: letterMap[m[1]], text: m[2], isCorrect };
     }
+  }
+
+  // Bare option letter with empty/wrapped text, e.g. 'أ ✅' or 'ب'
+  m = line.match(/^([أبجدA-Da-d])\s*[✅✓✔☑]*\s*$/);
+  if (m && letterMap[m[1]] !== undefined) {
+    return { idx: letterMap[m[1]], text: '', isCorrect };
   }
 
   // Bare Arabic letter (strictly أ ب ج د) + whitespace
@@ -490,12 +515,36 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
   let currentDifficulty: Difficulty | undefined = undefined;
   let currentPoints: number | undefined = undefined;
   let lastOptionIdx = -1;
+  // Wrapped option text that extraction placed on its own line before the
+  // (empty) option marker cell, e.g. option text line, then 'أ ✅'.
+  let pendingOptionText = '';
 
   const finalizeCurrentQ = () => {
     const qClean = cleanQuestion(currentQ);
+    if (pendingOptionText) {
+      const emptyIdx = [0, 1, 2, 3].find((i) => !currentOptions[i] || !currentOptions[i].trim());
+      if (emptyIdx !== undefined) currentOptions[emptyIdx] = pendingOptionText;
+      pendingOptionText = '';
+    }
+    // Safety split: an option glued to the next one ('... ب ...' inside option أ
+    // while option ب is empty) is separated back into its own slot.
+    const glueLetters = ['ب', 'ج', 'د'];
+    for (let oi = 0; oi < 3; oi++) {
+      const nextEmpty = !currentOptions[oi + 1] || !currentOptions[oi + 1].trim();
+      if (nextEmpty && currentOptions[oi]) {
+        const glue = currentOptions[oi].match(new RegExp(`^(.+?)\\s+${glueLetters[oi]}\\s+(\\S.*)$`));
+        if (glue) {
+          currentOptions[oi] = glue[1].trim();
+          currentOptions[oi + 1] = glue[2].trim();
+        }
+      }
+    }
     const validOptsCount = currentOptions.filter((o) => o && o.trim().length > 0).length;
 
-    if (qClean && qClean.length >= 3 && validOptsCount >= 2) {
+    // Keep every recognized question: numbered questions are kept even if PDF
+    // extraction lost their options (placeholders are filled for editing in the
+    // preview), instead of silently dropping them.
+    if (qClean && qClean.length >= 3 && (validOptsCount >= 1 || currentQNum !== null)) {
       while (currentOptions.length < 4) {
         currentOptions.push(`الخيار ${currentOptions.length + 1}`);
       }
@@ -535,6 +584,7 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
     currentDifficulty = undefined;
     currentPoints = undefined;
     lastOptionIdx = -1;
+    pendingOptionText = '';
   };
 
   for (let li = 0; li < rawLines.length; li++) {
@@ -571,8 +621,19 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       cleanCols.some((c) => c.includes('#'));
     if (isBankQ) {
       finalizeCurrentQ();
-      const qCol = cleanCols.find((c) => !c.includes('#') && !c.includes('(ن') && c.length > 5) || cleanCols[1] || cleanCols[0];
-      currentQ = hasPresentation && /[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(rawLine) ? fixReversedArabic(qCol) : qCol;
+      const isDifficultyCol = (c: string) =>
+        /^(?:سهل|متوسط|صعب|خبير|لهس|طسوتم|بعص|ريبخ)?\s*[\(\)]?\s*\d+\s*ن\s*[\)\(]?$/.test(c.trim()) ||
+        /^(?:سهل|متوسط|صعب|خبير)$/.test(c.trim());
+      const qCandidates = cleanCols.filter((c) => !isDifficultyCol(c) && c.length > 5);
+      const qCol =
+        qCandidates.find((c) => c.includes('؟') || c.includes('?')) ||
+        qCandidates.sort((a, b) => b.length - a.length)[0] ||
+        cleanCols[1] || cleanCols[0];
+      // Extractor output is logical-order (presentation forms normalize via NFKC);
+      // reversing it here garbled the question text.
+      currentQ = qCol;
+      const bankNum = normalizedLine.match(/#\s*(\d{1,4})/);
+      if (bankNum) currentQNum = parseInt(bankNum[1], 10);
       if (normalizedLine.includes('سهل') || normalizedLine.includes('100')) {
         currentDifficulty = 'easy'; currentPoints = 100;
       } else if (normalizedLine.includes('متوسط') || normalizedLine.includes('200')) {
@@ -610,7 +671,7 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       let allCellsAreOptionsOrMarks = true;
 
       for (const cell of cleanCols) {
-        const cleanedCell = cell.replace(/^[✅✓✔☑\s]+/, '').trim();
+        const cleanedCell = stripCorrectAnswerPhrase(cell);
         if (!cleanedCell) continue;
         const opt = matchSingleOption(cleanedCell, letterMap, currentOptions.filter(Boolean).length < 4 && !currentQNum);
         if (opt) {
@@ -625,10 +686,11 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
         }
       }
 
-      if (optCells.length >= 2 || (optCells.length === 1 && allCellsAreOptionsOrMarks && cleanCols.some(c => /^[✅✓✔]/.test(c)))) {
+      if (optCells.length >= 2 || (optCells.length === 1 && (allCellsAreOptionsOrMarks || cleanCols.some(c => /[✅✓✔]/.test(c))))) {
         for (const oc of optCells) {
-          const optText = cleanOption(oc.text);
-          currentOptions[oc.idx] = optText;
+          let optText = cleanOption(oc.text);
+          if (!optText && pendingOptionText) { optText = pendingOptionText; pendingOptionText = ''; }
+          if (optText || !currentOptions[oc.idx]) currentOptions[oc.idx] = optText;
           lastOptionIdx = oc.idx;
           if (oc.hasHighlight) {
             currentCorrectIdx = oc.idx;
@@ -688,6 +750,22 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       }
     }
 
+    // 8b. Inline bare-letter options on one line (e.g. 'أ ... ب ...' or 'ج ... د ...')
+    if (currentQ) {
+      const bareInline = normalizedLine.match(/^([أج])\s+(.+?)\s+([بد])\s+(\S.*)$/);
+      if (bareInline && letterMap[bareInline[1]] !== undefined && letterMap[bareInline[3]] === letterMap[bareInline[1]] + 1) {
+        const firstIdx = letterMap[bareInline[1]];
+        const secondIdx = letterMap[bareInline[3]];
+        const firstText = stripCorrectAnswerPhrase(bareInline[2]);
+        if (bareInline[2].includes('✅')) { currentCorrectIdx = firstIdx; currentHasConfirmedMark = true; }
+        if (bareInline[4].includes('✅')) { currentCorrectIdx = secondIdx; currentHasConfirmedMark = true; }
+        currentOptions[firstIdx] = cleanOption(firstText);
+        currentOptions[secondIdx] = cleanOption(stripCorrectAnswerPhrase(bareInline[4]));
+        lastOptionIdx = secondIdx;
+        continue;
+      }
+    }
+
     // 9. Determine if line is a numbered option (1..4) vs a new question start
     const validOptsSoFar = currentOptions.filter(Boolean).length;
     const isExpectingNumberedOption =
@@ -697,7 +775,14 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
       new RegExp(`^[\\(\\[]?\\s*${validOptsSoFar + 1}\\s*[\\)\\(\\]\\.\\-\\:\\/]\\s*\\S`).test(normalizedLine);
 
     if (!isExpectingNumberedOption) {
-      const qMatch = matchQuestionStart(normalizedLine);
+      let qMatch = matchQuestionStart(normalizedLine);
+      if (!qMatch && (!currentQ || validOptsSoFar >= 2)) {
+        // Bare number + space question: '1 ما هو ...؟' (no dot/dash delimiter)
+        const bareNum = normalizedLine.match(/^(\d{1,4})\s+(.+[؟?].*)$/);
+        if (bareNum && bareNum[2].trim().length >= 5) {
+          qMatch = { qNum: parseInt(bareNum[1], 10), text: bareNum[2].trim() };
+        }
+      }
       if (qMatch) {
         finalizeCurrentQ();
         currentQ = qMatch.text;
@@ -712,8 +797,9 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
     if (currentQ) {
       const optMatch = matchSingleOption(normalizedLine, letterMap, validOptsSoFar < 4);
       if (optMatch) {
-        const cleanedOptText = cleanOption(optMatch.text);
-        currentOptions[optMatch.idx] = cleanedOptText;
+        let cleanedOptText = cleanOption(optMatch.text);
+        if (!cleanedOptText && pendingOptionText) { cleanedOptText = pendingOptionText; pendingOptionText = ''; }
+        if (cleanedOptText || !currentOptions[optMatch.idx]) currentOptions[optMatch.idx] = cleanedOptText;
         lastOptionIdx = optMatch.idx;
         if (normalizedLine.includes('✅')) {
           currentCorrectIdx = optMatch.idx;
@@ -738,8 +824,21 @@ export function parseQuestionsFromText(rawText: string, defaultCategory = 'أس�
     }
 
     // 12. Question or Option continuation across wrapped PDF lines
-    if (currentQ && validOptsSoFar === 0) {
-      currentQ += ' ' + normalizedLine;
+    // If the next line carries an empty option marker ('أ ✅' / 'ج ✅\t...'),
+    // this line is that option's wrapped text, not a question/last-option tail.
+    const nextRaw = (rawLines[li + 1] || '').normalize('NFKC');
+    const nextHasEmptyOption = /(?:^|\t)\s*[أبجد]\s*[✅✓✔☑]/.test(nextRaw) ||
+      /(?:^|\t)\s*[أبجد]\s*(?:\t|$)/.test(nextRaw);
+    if (currentQ && nextHasEmptyOption && !/[؟?]\s*$/.test(normalizedLine)) {
+      const cleanedPending = cleanOption(normalizedLine);
+      if (cleanedPending) pendingOptionText = pendingOptionText ? pendingOptionText + ' ' + cleanedPending : cleanedPending;
+    } else if (currentQ && validOptsSoFar === 0) {
+      if (/[؟?:：]\s*$/.test(currentQ.trim())) {
+        const cleanedPending = cleanOption(normalizedLine);
+        if (cleanedPending) pendingOptionText = pendingOptionText ? pendingOptionText + ' ' + cleanedPending : cleanedPending;
+      } else {
+        currentQ += ' ' + normalizedLine;
+      }
     } else if (currentQ && lastOptionIdx >= 0) {
       if (normalizedLine.includes('✅')) {
         currentCorrectIdx = lastOptionIdx;
