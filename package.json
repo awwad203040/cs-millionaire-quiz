@@ -13,6 +13,7 @@
     "package": "npm run build && electron-builder --win dir"
   },
   "build": {
+    "publish": null,
     "appId": "com.millionaire.csquiz",
     "productName": "تحدي العباقرة في الحاسب",
     "directories": {
