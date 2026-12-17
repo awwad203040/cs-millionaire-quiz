@@ -13,7 +13,6 @@
     "package": "npm run build && electron-builder --win dir"
   },
   "build": {
-    "electronDist": "node_modules/electron/dist",
     "appId": "com.millionaire.csquiz",
     "productName": "تحدي العباقرة في الحاسب",
     "directories": {
