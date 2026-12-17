@@ -230,7 +230,14 @@ async function generateQuestionsPdfBuffer(questions, subjectName) {
   });
 
   const html = createQuestionsBankHtml(questions, subjectName);
-  await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  // Load via a temp file: a data: URL truncates large banks (100+ questions).
+  const tempHtmlPath = path.join(app.getPath('temp'), `bank_print_${Date.now()}.html`);
+  fs.writeFileSync(tempHtmlPath, html, 'utf8');
+  try {
+    await printWin.loadFile(tempHtmlPath);
+  } finally {
+    try { fs.unlinkSync(tempHtmlPath); } catch (e) {}
+  }
 
   const pdfBuffer = await printWin.webContents.printToPDF({
     printBackground: true,
