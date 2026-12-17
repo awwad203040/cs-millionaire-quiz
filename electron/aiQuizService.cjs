@@ -286,6 +286,14 @@ function isModelUnavailableError(msg) {
   return /no longer available|not found|not supported for generateContent|deprecated|update your code to use/i.test(msg || '');
 }
 
+function isTransientGeminiError(msg, status) {
+  return (
+    status === 429 ||
+    status === 503 ||
+    /high demand|overloaded|RESOURCE_EXHAUSTED|UNAVAILABLE|try again later/i.test(msg || '')
+  );
+}
+
 function extractSuggestedModelFromError(msg, failedModel) {
   if (!msg) return null;
   const matches = [...msg.matchAll(/models\/([a-z0-9._-]+)/gi)].map((m) => m[1]);
@@ -414,6 +422,12 @@ async function callGemini({ apiKey, model, prompt, pdfBase64 }) {
 
     const detail = result.data?.error?.message || `HTTP ${result.status}`;
     lastError = detail;
+    if (isTransientGeminiError(detail, result.status)) {
+      // Model overloaded / rate-limited: wait briefly, then try the next model.
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (tried.size >= 5) break;
+      continue;
+    }
     if (!isModelUnavailableError(detail)) {
       throw new Error(`خطأ من Gemini API: ${detail}`);
     }
@@ -873,10 +887,17 @@ async function generateAiQuestions(req, onProgress) {
         textExcerpt: activeChunks[i],
       });
 
-      const rawQs =
-        provider === 'gemini'
-          ? await callGemini({ apiKey: req.geminiApiKey, model: req.geminiModel, prompt })
-          : await callOllama({ ollamaUrl: req.ollamaUrl, model: req.ollamaModel, prompt });
+      let rawQs;
+      try {
+        rawQs =
+          provider === 'gemini'
+            ? await callGemini({ apiKey: req.geminiApiKey, model: req.geminiModel, prompt })
+            : await callOllama({ ollamaUrl: req.ollamaUrl, model: req.ollamaModel, prompt });
+      } catch (err) {
+        // Keep questions already generated; only fail if nothing succeeded.
+        if (allGenerated.length === 0 && i === activeChunks.length - 1) throw err;
+        continue;
+      }
 
       const normalized = normalizeAiQuestions(rawQs, categoryName, difficultyMode);
       const existingSet = new Set(allGenerated.map((q) => q.question.toLowerCase()));
