@@ -40,8 +40,8 @@
     ],
     "win": {
       "target": [
-        "dir",
-        "nsis"
+        "nsis",
+        "portable"
       ],
       "icon": "public/logo.ico"
     },
